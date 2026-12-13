@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { AbilityScores, AbilityKey, Alignment, KnownSpell } from '../types';
-import { useCharacterStore, emptyCharacter } from '../store/characterStore';
+import { useCharacterStore } from '../store/characterStore';
 import { getClass } from '../data/classes';
 import { Step1_Race } from '../components/wizard/Step1_Race';
 import { Step2_Class } from '../components/wizard/Step2_Class';
@@ -51,9 +51,8 @@ const defaultState: WizardState = {
 
 export function CharacterWizard() {
   const navigate = useNavigate();
-  const { characters, setActive } = useCharacterStore();
+  const { setActive } = useCharacterStore();
   const commitWizardDraft = useCharacterStore(s => s.commitWizardDraft);
-  const updateWizardDraft = useCharacterStore(s => s.updateWizardDraft);
   const setWizardDraft = useCharacterStore(s => s.setWizardDraft);
 
   const [state, setState] = useState<WizardState>(defaultState);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Character, RollResultData } from '../../types';
 import { AbilityPanel } from '../sheet/AbilityPanel';
 import { CombatStats, HitPointsPanel } from '../sheet/CombatStats';
@@ -7,7 +7,7 @@ import { AttacksPanel } from '../sheet/AttacksPanel';
 import { EquipmentPanel } from '../sheet/EquipmentPanel';
 import { ConsumablesSection } from '../sheet/ConsumablesSection';
 import { DiceRoller } from '../sheet/DiceRoller';
-import type { RollRequest } from '../sheet/DiceRoller';
+import type { DiceRollerHandle, RollRequest } from '../sheet/DiceRoller';
 
 interface Props {
   character: Character | null;
@@ -18,12 +18,12 @@ interface Props {
 type SheetTab = 'abilities' | 'combat' | 'skills' | 'attacks' | 'equipment';
 
 export function LobbySheetPanel({ character, loading, onRollResult }: Props) {
-  const [pendingRoll, setPendingRoll] = useState<RollRequest | undefined>();
+  const diceRoller = useRef<DiceRollerHandle>(null);
   const [diceOpen, setDiceOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SheetTab>('abilities');
 
   const handleQuickRoll = (req: RollRequest) => {
-    setPendingRoll(req);
+    diceRoller.current?.roll(req);
     setDiceOpen(true);
   };
 
@@ -110,8 +110,7 @@ export function LobbySheetPanel({ character, loading, onRollResult }: Props) {
       <DiceRoller
         open={diceOpen}
         onClose={() => setDiceOpen(false)}
-        pendingRoll={pendingRoll}
-        onPendingHandled={() => setPendingRoll(undefined)}
+        ref={diceRoller}
         characterName={character.name}
         onRollResult={onRollResult}
         animate={character.diceAnimations !== false}

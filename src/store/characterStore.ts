@@ -11,8 +11,8 @@ import type { ConsumableUndo } from '../utils/spellConsumables';
 import { deriveStats } from '../utils/derivedStats';
 import type {
   NegativeLevels,
-  Character, CharacterClassEntry, SkillRank,
-  KnownSpell, PreparedSpell, AbilityKey, ExtraProficiencies, Alignment, WeaponAttack, ClassFeatureChoice,
+  Character, CharacterClassEntry,
+  KnownSpell, PreparedSpell, AbilityKey, ExtraProficiencies, WeaponAttack, ClassFeatureChoice,
 } from '../types';
 
 function newId(): string {

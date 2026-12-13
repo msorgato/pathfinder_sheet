@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDataStore, useMergedFeats, useMergedSpells } from '../store/dataStore';
 import { useAuthStore } from '../store/authStore';
-import { useThemeStore } from '../store/themeStore';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import { publishToLibrary, loadLibrary } from '../lib/firestoreSync';
 import { CustomClassList } from '../components/admin/CustomClassList';
@@ -387,7 +386,6 @@ export function AdminPanel() {
   const store = useDataStore();
   const mergedFeats = useMergedFeats();
   const mergedSpells = useMergedSpells();
-  const theme = useThemeStore(s => s.theme);
   const isCyber = false; // cyberpunk theme removed in design 2.0
 
   const baseFeatIds = new Set(store.builtinFeats.map(f => f.id));

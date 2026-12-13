@@ -74,7 +74,6 @@ export function LevelUpWizard({ char, onClose }: Props) {
   const existingSkillRanks = Object.fromEntries(
     char.skills.map(s => [s.skillId, s.ranks]),
   );
-  const newRanks = { ...existingSkillRanks, ...skillRanksDelta };
   const deltaSpent = Object.values(skillRanksDelta).reduce((s, v) => s + v, 0);
   const deltaLeft = skillPointsThisLevel - deltaSpent;
 

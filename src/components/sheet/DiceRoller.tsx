@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useImperativeHandle, type Ref, useCallback } from 'react';
 import type { RollResultData } from '../../types';
 import type { RevealData } from '../../utils/rollReveal';
 import { RollReveal } from './RollReveal';
@@ -30,11 +30,14 @@ interface RollResult {
   total: number;
 }
 
+export interface DiceRollerHandle {
+  roll: (request: RollRequest) => void;
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
-  pendingRoll?: RollRequest;
-  onPendingHandled: () => void;
+  ref?: Ref<DiceRollerHandle>;
   characterName?: string;
   onRollResult?: (result: RollResultData) => void;
   /** Show the animated reveal of each roll (the character's setting). */
@@ -59,7 +62,7 @@ function isFumble(dice: number[], dieType: number): boolean {
   return dieType === 20 && dice.length === 1 && dice[0] === 1;
 }
 
-export function DiceRoller({ open, onClose, pendingRoll, onPendingHandled, characterName = '', onRollResult, animate = true, sound = true, accentColor }: Props) {
+export function DiceRoller({ open, onClose, ref, characterName = '', onRollResult, animate = true, sound = true, accentColor }: Props) {
   const [numDice, setNumDice] = useState(1);
   const [dieType, setDieType] = useState(20);
   const [modifier, setModifier] = useState(0);
@@ -69,8 +72,6 @@ export function DiceRoller({ open, onClose, pendingRoll, onPendingHandled, chara
   // Fetch the 3D scene while the browser is idle, so the first roll can already use it
   useEffect(() => { if (animate) preloadDice3D(); }, [animate]);
   const closeReveal = useCallback(() => setReveal(null), []);
-  const onRollResultRef = useRef(onRollResult);
-  onRollResultRef.current = onRollResult;
 
   const modStr = (v: number) => v === 0 ? '' : v > 0 ? `+${v}` : `${v}`;
 
@@ -81,7 +82,7 @@ export function DiceRoller({ open, onClose, pendingRoll, onPendingHandled, chara
     setResults(prev => [{ id, label, dice, dieType: d, modifier: mod, total }, ...prev].slice(0, 30));
     setAnimKey(k => k + 1);
     if (animate) setReveal({ id, label, dice, dieType: d, modifier: mod, total, parts: extra.parts, critRange: extra.critRange });
-    onRollResultRef.current?.({
+    onRollResult?.({
       characterName,
       label,
       formula: `${n}d${d}${modStr(mod)}`,
@@ -93,16 +94,14 @@ export function DiceRoller({ open, onClose, pendingRoll, onPendingHandled, chara
     });
   };
 
-  useEffect(() => {
-    if (!pendingRoll) return;
-    const { label, numDice: n, dieType: d, modifier: mod, parts, critRange } = pendingRoll;
-    setNumDice(n);
-    setDieType(d);
-    setModifier(mod);
-    performRoll(label, n, d, mod, { parts, critRange });
-    onPendingHandled();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingRoll]);
+  useImperativeHandle(ref, () => ({
+    roll({ label, numDice: n, dieType: d, modifier: mod, parts, critRange }: RollRequest) {
+      setNumDice(n);
+      setDieType(d);
+      setModifier(mod);
+      performRoll(label, n, d, mod, { parts, critRange });
+    },
+  }));
 
   // Shown even with the panel closed.
   const revealEl = reveal ? <RollReveal key={reveal.id} data={reveal} onClose={closeReveal} sound={sound} accent={accentColor} /> : null;

@@ -53,7 +53,7 @@ export function AccountSettings() {
       if (code === 'functions/not-found' || code === 'functions/unavailable' || code === 'functions/internal') {
         try {
           const currentUser = auth.currentUser;
-          if (!currentUser) throw new Error('Nessun utente attivo');
+          if (!currentUser) throw new Error('Nessun utente attivo', { cause: cfErr });
           // Re-authenticate to ensure credentials are fresh
           await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
           await deleteUser(currentUser);

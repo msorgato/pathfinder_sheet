@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useLobbyStore } from '../store/lobbyStore';
@@ -47,8 +47,9 @@ export function LobbyDetailPage() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [confirmTransferGM, setConfirmTransferGM] = useState<{ uid: string; name: string } | null>(null);
-  const [loadingLobby, setLoadingLobby] = useState(false);
-  const [charLoading, setCharLoading] = useState(false);
+  const loadingLobby = lobbyId && uid && activeLobby?.id !== lobbyId;
+  const characterRequest = useMemo(() => activeCharacterId ? { id: activeCharacterId } : null, [activeCharacterId]);
+  const [loadedCharacter, setLoadedCharacter] = useState<typeof characterRequest>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
 
   // If navigated here directly (refresh), load the lobby from Firestore
@@ -56,7 +57,6 @@ export function LobbyDetailPage() {
     if (!lobbyId || !uid) return;
     if (activeLobby?.id === lobbyId) return;
 
-    setLoadingLobby(true);
     getUserLobbies(uid)
       .then(lobbies => {
         const found = lobbies.find(l => l.id === lobbyId);
@@ -66,8 +66,7 @@ export function LobbyDetailPage() {
           navigate('/lobbies', { replace: true });
         }
       })
-      .catch(() => navigate('/lobbies', { replace: true }))
-      .finally(() => setLoadingLobby(false));
+      .catch(() => navigate('/lobbies', { replace: true }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lobbyId, uid]);
 
@@ -79,16 +78,17 @@ export function LobbyDetailPage() {
 
   // Load character on-demand if activeCharacterId is set but not in store
   useEffect(() => {
-    if (!activeCharacterId || !uid) return;
-    const found = characters.find(c => c.id === activeCharacterId);
+    if (!characterRequest || !uid) return;
+    const found = characters.find(c => c.id === characterRequest.id);
     if (!found) {
-      setCharLoading(true);
+      let cancelled = false;
       loadFromFirestore(uid)
         .catch(console.error)
-        .finally(() => setCharLoading(false));
+        .finally(() => { if (!cancelled) setLoadedCharacter(characterRequest); });
+      return () => { cancelled = true; };
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCharacterId]);
+  }, [characterRequest]);
 
   const goBack = () => {
     closeLobbyView();
@@ -144,6 +144,7 @@ export function LobbyDetailPage() {
     ? (characters.find(c => c.id === activeCharacterId) ?? null)
     : null;
 
+  const charLoading = !!uid && !!characterRequest && !activeCharacter && loadedCharacter !== characterRequest;
   const isOwner = activeLobby?.ownerId === uid;
 
   if (loadingLobby || (!activeLobby && loading)) {

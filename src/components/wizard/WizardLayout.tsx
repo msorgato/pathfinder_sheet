@@ -12,7 +12,7 @@ interface Props {
 const STEPS = ['Razza', 'Classe', 'Caratteristiche', 'Abilità', 'Talenti', 'Incantesimi', 'Dettagli'];
 
 export function WizardLayout({
-  step, totalSteps, title, children, onBack, onNext,
+  step, title, children, onBack, onNext,
   nextLabel = 'Avanti', nextDisabled = false,
 }: Props) {
   return (

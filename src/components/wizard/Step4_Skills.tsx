@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { SKILLS } from '../../data/skills';
 import { getClass } from '../../data/classes';
 import { getRace } from '../../data/races';

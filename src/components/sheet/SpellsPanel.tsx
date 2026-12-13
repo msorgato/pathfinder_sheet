@@ -5,7 +5,7 @@ import { computeSpellSlots } from '../../utils/calculations';
 import { resolveSpellcasting, spellLevelFor } from '../../utils/spellcasting';
 import type { SpellDefinition } from '../../types';
 import { useDerivedStats } from './statHelpers';
-import type { Character, PreparedSpell } from '../../types';
+import type { Character } from '../../types';
 import { useCharacterStore } from '../../store/characterStore';
 import { ConfirmModal } from '../ui/ConfirmModal';
 
@@ -18,9 +18,8 @@ const SCHOOL_COLORS: Record<string, string> = {
 interface Props { char: Character }
 
 export function SpellsPanel({ char }: Props) {
-  const { addKnownSpell, removeKnownSpell, prepareSpell, unprepareSpell, markPreparedSpellUsed, useSpellSlot, recoverSpellSlot, recoverAllSpellSlots, clearPreparedSpells } = useCharacterStore();
+  const { addKnownSpell, removeKnownSpell, prepareSpell, markPreparedSpellUsed, useSpellSlot: spendSpellSlot, recoverSpellSlot, recoverAllSpellSlots, clearPreparedSpells } = useCharacterStore();
   const [activeClassId, setActiveClassId] = useState<string | null>(null);
-  const [activeLevel, setActiveLevel] = useState(0);
   const [tab, setTab] = useState<'slots' | 'known' | 'browse'>('slots');
   const [listSearch, setListSearch] = useState('');
   const [listLevel, setListLevel] = useState<number | 'all'>('all');
@@ -198,7 +197,7 @@ export function SpellsPanel({ char }: Props) {
                           key={i}
                           onClick={() => {
                             triggerPipAnim(pipKey);
-                            if (!isUsed) useSpellSlot(char.id, currentClassId, s.level);
+                            if (!isUsed) spendSpellSlot(char.id, currentClassId, s.level);
                             else recoverSpellSlot(char.id, currentClassId, s.level);
                           }}
                           className={`w-6 h-6 rounded-full border-2 transition-colors${animatingPips.has(pipKey) ? ' pip-pop' : ''}`}
@@ -423,7 +422,6 @@ export function SpellsPanel({ char }: Props) {
       {tab === 'browse' && (
         <BrowseSpells
           levelOf={levelOf}
-          char={char}
           slots={slots}
           isSpontaneous={isSpontaneous}
           isSpellbook={isSpellbook}
@@ -448,9 +446,8 @@ export function SpellsPanel({ char }: Props) {
   );
 }
 
-function BrowseSpells({ levelOf, char, slots, isSpontaneous, isSpellbook, knownForClass, onAddKnown, onPrepare }: {
+function BrowseSpells({ levelOf, slots, isSpontaneous, isSpellbook, knownForClass, onAddKnown, onPrepare }: {
   levelOf: (spell: SpellDefinition) => number | undefined;
-  char: Character;
   slots: { level: number; total: number }[];
   isSpontaneous: boolean;
   isSpellbook: boolean;

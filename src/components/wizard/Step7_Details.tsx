@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Alignment } from '../../types';
 import { WizardLayout } from './WizardLayout';
 import { getAgeCategory, getAgeThresholds, AGE_MODIFIERS, AGE_CATEGORY_LABELS } from '../../data/ageModifiers';

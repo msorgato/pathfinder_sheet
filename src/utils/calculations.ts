@@ -83,7 +83,6 @@ export function totalSave(
   save: 'fort' | 'ref' | 'will',
   classes: CharacterClassEntry[],
 ): number {
-  let hasGood = false;
   let total = 0;
   classes.forEach(e => {
     const cls = getClass(e.classId);
@@ -92,7 +91,6 @@ export function totalSave(
     if (Array.isArray(prog)) {
       total += prog[e.level - 1] ?? 0;
     } else {
-      if (prog === 'good') hasGood = true;
       total += prog === 'good' ? goodSave(e.level) : poorSave(e.level);
     }
   });

@@ -297,7 +297,7 @@ describe('roll reveal renders', () => {
   });
 
   it('the dice panel shows no overlay before a roll', () => {
-    expect(html(<DiceRoller open onClose={() => {}} onPendingHandled={() => {}} />)).not.toContain('roll-reveal');
+    expect(html(<DiceRoller open onClose={() => {}} />)).not.toContain('roll-reveal');
   });
 });
 

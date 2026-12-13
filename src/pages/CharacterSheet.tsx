@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCharacterStore } from '../store/characterStore';
 import { UserPreferencesPanel } from '../components/ui/UserPreferencesPanel';
@@ -16,7 +16,7 @@ import { useIsDesktop } from '../lib/useIsDesktop';
 import { StatusChips } from '../components/sheet/StatusChips';
 import { LevelUpWizard } from '../components/levelup/LevelUpWizard';
 import { DiceRoller } from '../components/sheet/DiceRoller';
-import type { RollRequest } from '../components/sheet/DiceRoller';
+import type { DiceRollerHandle, RollRequest } from '../components/sheet/DiceRoller';
 
 export function CharacterSheet() {
   const { id } = useParams<{ id: string }>();
@@ -26,13 +26,13 @@ export function CharacterSheet() {
   const [showLevelUp, setShowLevelUp] = useState(false);
   const isDesktop = useIsDesktop();
   const [diceOpen, setDiceOpen] = useState(false);
-  const [pendingRoll, setPendingRoll] = useState<RollRequest | undefined>();
+  const diceRoller = useRef<DiceRollerHandle>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
 
   const handleQuickRoll = (req: RollRequest) => {
     setDiceOpen(true);
-    setPendingRoll(req);
+    diceRoller.current?.roll(req);
   };
 
   const char = characters.find(c => c.id === id);
@@ -318,8 +318,7 @@ export function CharacterSheet() {
       <DiceRoller
         open={diceOpen}
         onClose={() => setDiceOpen(false)}
-        pendingRoll={pendingRoll}
-        onPendingHandled={() => setPendingRoll(undefined)}
+        ref={diceRoller}
         animate={char.diceAnimations !== false}
         sound={char.diceSounds !== false}
         accentColor={char.accentColor}

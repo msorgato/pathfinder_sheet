@@ -47,22 +47,31 @@ function statusBadge(cls: CustomClassDefinition): { label: string; color: string
   return { label: 'Pubblicata', color: 'var(--theme-hp-high)', bg: 'rgba(34,197,94,0.12)' };
 }
 
+function updatePublicationStatus(cls: CustomClassDefinition, status: 'published' | 'draft') {
+  const updatedAt = Date.now();
+  useDataStore.getState().upsertCustomClass({
+    ...cls, status, updatedAt,
+    ...(status === 'published' ? { publishedAt: updatedAt } : {}),
+  });
+}
+
 export function CustomClassList() {
   const user = useAuthStore(s => s.user);
   const customClasses = useDataStore(s => s.customClasses);
-  const [loading, setLoading] = useState(true);
+  const uid = user?.uid;
+  const [loadedUid, setLoadedUid] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
-    setLoading(true);
-    loadCustomClasses(user.uid)
-      .then(cls => useDataStore.getState().setCustomClasses(cls))
+    if (!uid) return;
+    let cancelled = false;
+    loadCustomClasses(uid)
+      .then(cls => { if (!cancelled) useDataStore.getState().setCustomClasses(cls); })
       .catch(console.error)
-      .finally(() => setLoading(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
+      .finally(() => { if (!cancelled) setLoadedUid(uid); });
+    return () => { cancelled = true; };
+  }, [uid]);
 
   async function handleAdd() {
     if (!user) return;
@@ -116,8 +125,7 @@ export function CustomClassList() {
     setBusy(cls.id);
     try {
       await publishCustomClass(user.uid, cls);
-      const now = Date.now();
-      useDataStore.getState().upsertCustomClass({ ...cls, status: 'published', publishedAt: now, updatedAt: now });
+      updatePublicationStatus(cls, 'published');
     } catch (e) {
       console.error('[CustomClassList] publish failed:', e);
     } finally {
@@ -130,7 +138,7 @@ export function CustomClassList() {
     setBusy(cls.id);
     try {
       await withdrawCustomClass(user.uid, cls.id);
-      useDataStore.getState().upsertCustomClass({ ...cls, status: 'draft', updatedAt: Date.now() });
+      updatePublicationStatus(cls, 'draft');
     } catch (e) {
       console.error('[CustomClassList] withdraw failed:', e);
     } finally {
@@ -138,7 +146,7 @@ export function CustomClassList() {
     }
   }
 
-  if (loading) {
+  if (loadedUid !== uid) {
     return (
       <div className="flex justify-center py-16">
         <div className="anim-spin text-3xl" style={{ color: 'var(--theme-accent)' }}>✦</div>

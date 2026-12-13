@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { HomePage } from './pages/HomePage';
 import { CharacterWizard } from './pages/CharacterWizard';
@@ -38,7 +38,10 @@ function App() {
   const { loadFromFirestore: loadChars, clearStore: clearChars } = useCharacterStore();
   const { loadFromFirestore: loadData, loadBuiltinData, clearStore: clearData, builtinLoaded } = useDataStore();
   const { clearStore: clearLobbies } = useLobbyStore();
-  const [dataLoading, setDataLoading] = useState(false);
+  const uid = authLoading ? undefined : user?.uid;
+  const request = useMemo(() => uid ? { uid } : null, [uid]);
+  const [loaded, setLoaded] = useState<typeof request>(null);
+  const dataLoading = request !== null && loaded !== request;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -57,18 +60,18 @@ function App() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (user) {
-      setDataLoading(true);
-      Promise.all([loadChars(user.uid), loadData(user.uid)])
+    if (request) {
+      let cancelled = false;
+      Promise.all([loadChars(request.uid), loadData(request.uid)])
         .catch(console.error)
-        .finally(() => setDataLoading(false));
+        .finally(() => { if (!cancelled) setLoaded(request); });
+      return () => { cancelled = true; };
     } else {
       clearChars();
       clearData();
       clearLobbies();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, authLoading]);
+  }, [request, authLoading, loadChars, loadData, clearChars, clearData, clearLobbies]);
 
   useEffect(() => {
     if (authLoading || !user) return;
