@@ -7,6 +7,11 @@ export const DRUID: ClassDefinition = {
   id: 'druid',
   name: 'Druido',
   description: 'Un guardiano della natura che comanda le forze elementali e si trasforma in animali.',
+  category: 'base',
+  lore: {
+    intro: 'Nella purezza degli elementi e dell\'ordine selvaggio giace un potere oltre le meraviglie della civilizzazione. Non appariscente ma innegabile, questa magia primordiale è custodita dai servitori dell\'equilibrio filosofico noti come druidi. Alleati alle creature animali e manipolatori della natura, questi protettori spesso incompresi del mondo selvaggio si sforzano di proteggere le loro terre da tutti quelli che potrebbero minacciarle e di comprovare la forza del mondo selvaggio a chi si chiude dietro le mura della città. Gratificati dalla loro Devozione con poteri incredibili, i druidi guadagnano capacità senza pari di metamorfosi, la compagnia di animali potenti e la capacità di invocare la collera della natura. I più potenti possono manipolare poteri simili a tempeste, terremoti e vulcani con una Saggezza primeva ormai abbandonata e dimenticata dalla civiltà.',
+    role: 'Mentre alcuni druidi potrebbero tenersi ai margini della battaglia, permettendo ai compagni e alle creature evocate di combattere mentre essi confondono i nemici con i poteri della natura, altri si trasformano in creature ferine mortali e selvagge che si tuffano nel combattimento. I druidi adorano le personificazioni delle forze elementali, dei poteri naturali o della natura in sé. Questo significa tipicamente la Devozione ad una divinità della natura, benché i druidi venerino solitamente spiriti primevi, semi divinità animali o rendano riverenza a specifiche meraviglie naturali.',
+  },
   hitDie: 8,
   bab: 'three-quarters',
   saves: { fort: 'good', ref: 'poor', will: 'good' },

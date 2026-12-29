@@ -51,7 +51,7 @@ describe('character creation messages', () => {
   });
 
   it('class', () => {
-    mount(<Step2_Class selectedClassId="" onSelect={noop} onNext={noop} onBack={noop} />);
+    mount(<Step2_Class classChoices={{}} selectedClassId="" onSelect={noop} onNext={noop} onBack={noop} />);
     expect(reason()).toBe('Scegli una classe.');
   });
 

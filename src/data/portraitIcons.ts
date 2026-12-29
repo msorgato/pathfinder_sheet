@@ -62,6 +62,19 @@ export const CLASS_ICON_BY_CLASS_ID: Record<string, string> = {
   rogue: 'ladro',
   sorcerer: 'stregone',
   wizard: 'mago',
+  antipaladin: 'antipaladino',
+  cavalier: 'cavaliere',
+  ninja: 'ninja',
+  samurai: 'samurai',
+  summoner: 'convocatore',
+  alchemist: 'alchimista',
+  witch: 'fattucchiere',
+  inquisitor: 'inquisitore',
+  magus: 'magus',
+  shifter: 'morfico',
+  oracle: 'oracolo',
+  gunslinger: 'pistolero',
+  vigilante: 'vigilante',
 };
 
 const ICON_IDS = new Set(PORTRAIT_ICONS.map(i => i.id));

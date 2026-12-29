@@ -14,6 +14,11 @@ export const BARBARIAN: ClassDefinition = {
   id: 'barbarian',
   name: 'Barbaro',
   description: 'Un guerriero selvaggio che entra in uno stato di furia per aumentare forza e resistenza.',
+  category: 'base',
+  lore: {
+    intro: 'Per qualcuno, c\'è soltanto l\'Ira. Nei loro modi brutali, nella furia della passione, nell\'impeto della battaglia, il conflitto è tutto quello che queste anime selvagge conoscono. Impavidi, forti, esperti di feroci tecniche marziali, non sono soldati o combattenti professionisti: sono creature del massacro, spiriti guerrieri posseduti dalla battaglia. Questi indomiti Guerrieri, noti come Barbari, sanno poco di addestramento militare, di regole di guerre e tattiche; per loro esiste soltanto il momento in cui affrontano il nemico e la certezza che l\'attimo seguente potrebbero esalare l\'ultimo respiro. Sono dotati di un sesto senso che li rende più reattivi al pericolo e di una innata resistenza alle sue conseguenze. Questi combattenti brutali sono presenti in tutti gli status sociali, civilizzati e selvaggi, benché ci siano interi gruppi che abbracciano tali filosofie e che vagano per i luoghi più selvaggi del mondo. Nei Barbari infuria lo spirito primevo della battaglia: guai a chi affronta la loro Ira.',
+    role: 'I Barbari eccellono nel combattimento, possedendo il valore ed il coraggio per fronteggiare i nemici apparentemente anche più forti di loro. Con l\'Ira che concede loro quell\'audacia necessaria per osare di più degli altri combattenti, i Barbari caricano furiosi in battaglia e distruggono tutto ciò che incontrano sulla loro strada.',
+  },
   hitDie: 12,
   bab: 'full',
   saves: { fort: 'good', ref: 'poor', will: 'poor' },

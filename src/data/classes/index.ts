@@ -11,6 +11,19 @@ import { RANGER } from './ranger';
 import { ROGUE } from './rogue';
 import { SORCERER } from './sorcerer';
 import { WIZARD } from './wizard';
+import { CAVALIER } from './cavalier';
+import { SUMMONER } from './summoner';
+import { ANTIPALADIN } from './antipaladin';
+import { NINJA } from './ninja';
+import { SAMURAI } from './samurai';
+import { ALCHEMIST } from './alchemist';
+import { WITCH } from './witch';
+import { INQUISITOR } from './inquisitor';
+import { MAGUS } from './magus';
+import { SHIFTER } from './shifter';
+import { ORACLE } from './oracle';
+import { GUNSLINGER } from './gunslinger';
+import { VIGILANTE } from './vigilante';
 
 export type AnyClassDefinition = ClassDefinition | CustomClassDefinition;
 
@@ -31,6 +44,19 @@ export const CLASSES: ClassDefinition[] = [
   ROGUE,
   SORCERER,
   WIZARD,
+  CAVALIER,
+  SUMMONER,
+  ANTIPALADIN,
+  NINJA,
+  SAMURAI,
+  ALCHEMIST,
+  WITCH,
+  INQUISITOR,
+  MAGUS,
+  SHIFTER,
+  ORACLE,
+  GUNSLINGER,
+  VIGILANTE,
 ];
 
 export const getClass = (id: string): AnyClassDefinition | undefined => {

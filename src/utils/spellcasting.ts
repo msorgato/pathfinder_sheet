@@ -1,6 +1,6 @@
 import type {
   AbilityKey, Character, CustomClassDefinition, SpellcastingSchool, SpellcastingType, SpellDefinition, SpellProgression,
-  SpellSlotTable, SpellsKnownTable,
+  SpellSlotTable, SpellsKnownTable, SpellbookRules,
 } from '../types';
 import type { AnyClassDefinition } from '../data/classes';
 import { CLASSES, getClass, isBuiltinClass } from '../data/classes';
@@ -13,6 +13,8 @@ export interface ResolvedSpellcasting {
   type: SpellcastingType;
   school: SpellcastingSchool;
   usesSpellbook: boolean;
+  /** Meaningful when `usesSpellbook`. */
+  spellbook: SpellbookRules;
   progression: SpellProgression;
   slots: SpellSlotTable;
   spellsKnown?: SpellsKnownTable;
@@ -23,6 +25,8 @@ export interface ResolvedSpellcasting {
   customSpells: string[];
   customSpellLevels: Record<string, number>;
 }
+
+const WIZARD_SPELLBOOK: SpellbookRules = { startingFirstLevel: 3, perLevelUp: 2, cantrips: true };
 
 /**
  * Resolves the spellcasting of a class, or null when it does not cast (or its configuration is incomplete).
@@ -35,6 +39,7 @@ export function resolveSpellcasting(cls: AnyClassDefinition | undefined): Resolv
     if (!sc) return null;
     return {
       classId: cls.id, ability: sc.ability, type: sc.type, school: sc.school, usesSpellbook: !!sc.usesSpellbook,
+      spellbook: sc.spellbook ?? WIZARD_SPELLBOOK,
       progression: sc.progression, slots: sc.slots, spellsKnown: sc.spellsKnown, maxSpellLevel: sc.maxSpellLevel,
       bonusSpellsFromAbility: sc.bonusSpellsFromAbility, customSpells: [], customSpellLevels: {},
     };
@@ -56,6 +61,7 @@ function resolveCustom(cls: CustomClassDefinition): ResolvedSpellcasting | null 
     classId: cls.id, ability, type,
     school: own.school ?? base?.school ?? (ability === 'wis' ? 'divine' : 'arcane'),
     usesSpellbook: type === 'prepared' && (own.usesSpellbook ?? base?.usesSpellbook ?? false),
+    spellbook: base?.spellbook ?? WIZARD_SPELLBOOK,
     progression, slots: table.slots, spellsKnown: table.spellsKnown, maxSpellLevel: table.maxSpellLevel,
     bonusSpellsFromAbility: true,
     sourceList: own.sourceList || undefined,

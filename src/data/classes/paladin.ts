@@ -13,6 +13,11 @@ export const PALADIN: ClassDefinition = {
   id: 'paladin',
   name: 'Paladino',
   description: 'Un guerriero sacro che combatte il male con il potere divino della sua divinità.',
+  category: 'base',
+  lore: {
+    intro: 'Grazie ad una attenta selezione, sono pochi quelli degni di risplendere del potere divino. Chiamati paladini, queste anime nobili dedicano la loro vita a combattere il male. Cavalieri, crociati e legislatori, i paladini non cercano di diffondere una giustizia divina ma di abbracciare gli insegnamenti virtuosi della divinità che servono. Nell\'inseguire i loro alti obiettivi, aderiscono alle regole consolidate di moralità e disciplina del codice marziale. Come ricompensa per la loro onestà, questi sacri campioni sono benedetti con poteri in grado di aiutarli nelle loro cerche: il potere di punire il male, guarire gli innocenti ed ispirare i fedeli. Anche se le loro convinzioni potrebbero portarli in conflitto con le anime stesse che intendono salvare, i paladini vivono sfide infinite di fede e tentazioni maligne, rischiando le proprie vite per il bene e lottando per un futuro migliore.',
+    role: 'I paladini sono il punto di riferimento dei loro alleati all\'interno del caos della battaglia. Sono letali persecutori del male, possono anche potenziare le anime buone per aiutarle nelle loro crociate. Le loro capacità magiche e marziali li rendono anche ben adatti a difendere gli altri e a benedire chi vacilla ridandogli la forza di continuare a combattere.',
+  },
   hitDie: 10,
   bab: 'full',
   saves: { fort: 'good', ref: 'poor', will: 'good' },

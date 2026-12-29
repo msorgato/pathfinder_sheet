@@ -1525,6 +1525,47 @@ body {
 .feat-section-count { margin-left: auto; font-size: 13px; color: var(--ink-mute); }
 .feat-section-body { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
 
+.spell-slotless { border-style: dashed; color: var(--ink-mute); }
+.class-option-count { margin-bottom: 8px; font-size: 13px; color: var(--ink-mute); }
+.class-option { border-color: var(--line-mid); color: var(--ink-soft); cursor: pointer; }
+.class-option[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color: var(--gold-bright); }
+.class-option:disabled { border-style: dashed; color: var(--ink-mute); cursor: default; }
+
+/* Class selector: sections as for the feats, cards with a separate command for the description */
+.domain-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(156px, calc(50% - 4px)), 1fr)); gap: 8px; }
+.domain-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line-mid); border-radius: 12px; background: var(--bg-elev); color: var(--ink); }
+.domain-card.is-selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.domain-card.is-open { grid-column: 1 / -1; }
+.domain-pick { min-height: 44px; padding: 8px 12px 0; background: transparent; border: none; color: var(--gold-bright); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.domain-pick:disabled { color: var(--ink-mute); cursor: default; }
+.domain-toggle { min-height: 44px; padding: 0 12px; background: transparent; border: none; color: var(--ink-mute); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.domain-toggle:hover { color: var(--ink); }
+.domain-details { padding: 0 12px 12px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.domain-details p + p { margin-top: 8px; }
+.domain-details ol { margin: 4px 0 0; padding-left: 22px; list-style: decimal; }
+
+.domain-slot { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line-mid); }
+.domain-slot-label { margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--ink-mute); }
+.domain-slot-spell { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 4px 8px; border: none; border-radius: 6px; background: var(--bg-elev); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.domain-slot-spell.is-used { color: var(--ink-mute); text-decoration: line-through; }
+.domain-slot-remove { padding: 0 8px; background: transparent; border: none; color: var(--ink-mute); cursor: pointer; }
+
+.class-option-note { font-size: 12px; font-weight: 400; color: var(--theme-text-muted); }
+.class-card:disabled { cursor: not-allowed; }
+.class-card:disabled > :not(.class-card-blocked) { opacity: .5; }
+.class-card-blocked { font-size: 12px; color: var(--theme-hp-low); }
+
+.class-picker, .class-owned { display: flex; flex-direction: column; gap: 8px; }
+.class-picker-hint { margin-top: 4px; font-size: 13px; color: var(--ink-mute); }
+.class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(156px, calc(50% - 4px)), 1fr)); gap: 8px; padding: 0 10px 10px; }
+.class-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-mid); border-radius: 12px; background: var(--bg-elev); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.class-card:hover { border-color: var(--line-strong); }
+.class-card[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.class-card-name { font-size: 15px; font-weight: 700; color: var(--gold-bright); overflow-wrap: anywhere; }
+.class-card-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.class-lore { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.class-lore p + p { margin-top: 8px; }
+
 .feat-card { width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line-mid); border-radius: 12px; background: var(--bg-elev); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .feat-card:hover:not(:disabled) { border-color: var(--line-strong); }
 .feat-card:disabled { cursor: default; border-color: var(--line-soft); }

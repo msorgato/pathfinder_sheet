@@ -25,7 +25,7 @@ mockFeats.push(
 const input: CharacterDraftInput = {
   raceId: 'human', racialBonus: { dex: 2 }, classId: 'fighter',
   abilityScores: { str: 10, dex: 13, con: 10, int: 10, wis: 10, cha: 10 },
-  skillRanks: { acrobatics: 1, climb: 0 }, feats: [], bonusFeats: [], knownSpells: [], details: { name: 'Valeros' },
+  skillRanks: { acrobatics: 1, climb: 0 }, feats: [], bonusFeats: [], classChoices: {}, knownSpells: [], details: { name: 'Valeros' },
 };
 
 describe('buildCharacterDraft', () => {

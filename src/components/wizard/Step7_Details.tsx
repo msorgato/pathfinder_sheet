@@ -43,12 +43,14 @@ interface Details {
 interface Props {
   raceId: string;
   details: Partial<Details>;
+  /** The deity was picked in «Scelte di classe», together with the domains. */
+  deityChosen?: boolean;
   onChange: (d: Partial<Details>) => void;
   onFinish: () => void;
   onBack: () => void;
 }
 
-export function Step7_Details({ raceId, details, onChange, onFinish, onBack }: Props) {
+export function Step7_Details({ raceId, details, deityChosen = false, onChange, onFinish, onBack }: Props) {
   const upd = (key: keyof Details, val: string) => onChange({ ...details, [key]: val });
 
   const blockReason = !details.name && !details.alignment ? "Inserisci il nome e scegli l'allineamento."
@@ -92,7 +94,11 @@ export function Step7_Details({ raceId, details, onChange, onFinish, onBack }: P
             </div>
             <div>
               <label className="text-xs mb-1 block" style={{ color: 'var(--theme-border-strong)' }}>Divinità</label>
-              <input className="pf-input" value={details.deity ?? ''} onChange={e => upd('deity', e.target.value)} placeholder="Es. Iomedae" />
+              <input
+                className="pf-input" aria-label="Divinità" value={details.deity ?? ''} readOnly={deityChosen}
+                onChange={e => upd('deity', e.target.value)} placeholder={deityChosen ? 'Nessuna divinità' : 'Es. Iomedae'}
+              />
+              {deityChosen && <p className="text-xs mt-1" style={{ color: 'var(--theme-text-faint)' }}>Si cambia in «Scelte di classe».</p>}
             </div>
           </div>
         </div>

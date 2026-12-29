@@ -33723,6 +33723,38 @@
       "description": "Cura tutte le malattie che affliggono il soggetto"
     },
     {
+      "id": "rimuovi_maledizione",
+      "name": "Rimuovi Maledizione",
+      "school": "Abjuration",
+      "levels": {
+        "adept": 3,
+        "alchemist": 3,
+        "arcanist": 4,
+        "bard": 3,
+        "cleric": 3,
+        "witch": 3,
+        "inquisitor": 3,
+        "investigator": 3,
+        "wizard": 4,
+        "medium": 3,
+        "mesmerist": 3,
+        "oracle": 3,
+        "paladin": 3,
+        "warpriest": 3,
+        "skald": 3,
+        "shaman": 3,
+        "spiritualist": 4,
+        "sorcerer": 4
+      },
+      "castingTime": "1 azione standard",
+      "components": "V, S",
+      "range": "contatto",
+      "duration": "istantaneo",
+      "savingThrow": "Volontà nega (innocuo)",
+      "spellResistance": "sì (innocuo)",
+      "description": "Rimuove tutte le Maledizioni da un oggetto o da una creatura"
+    },
+    {
       "id": "rimuovi_paralisi",
       "name": "Rimuovi Paralisi",
       "school": "Universal",

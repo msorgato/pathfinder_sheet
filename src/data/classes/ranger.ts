@@ -23,6 +23,11 @@ export const RANGER: ClassDefinition = {
   id: 'ranger',
   name: 'Ranger',
   description: 'Un esploratore e cacciatore che combatte i suoi nemici preferiti nella natura selvaggia.',
+  category: 'base',
+  lore: {
+    intro: 'Per coloro che amano l\'emozione della caccia, ci sono soltanto predatori e prede. Siano essi esploratori, inseguitori o cacciatori di taglie, i Ranger hanno molto in comune tra loro: padronanza unica delle armi specializzate, abilità ad inseguire persino la preda più elusiva e la perizia per sconfiggerne una vasta gamma. Cacciatori esperti, pazienti ed abili, i Ranger perseguitano gli uomini, le belve e i mostri allo stesso modo, affinando il proprio intuito da predatore, le proprie Abilità di Sopravvivenza nei vari ambienti ed il proprio letale valore marziale. Mentre alcuni inseguono creature cannibali per proteggere la frontiera, altri perseguono prede più astute: persino i fuggiaschi tra la loro gente.',
+    role: 'I Ranger sono agili schermagliatori, sia in mischia che a distanza, capaci di entrare ed uscire da un combattimento con grande scioltezza. Le loro capacità gli permettono di danneggiare in modo significativo tipi specifici di nemici, ma le loro qualità sono utili contro tutti i tipi di avversari.',
+  },
   hitDie: 10,
   bab: 'full',
   saves: { fort: 'good', ref: 'good', will: 'poor' },

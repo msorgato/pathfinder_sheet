@@ -2,7 +2,10 @@ import { useRef, useState } from 'react';
 import { getClass } from '../../data/classes';
 import { featTypeLabel } from '../../data/featLabels';
 import { useMergedFeats } from '../../store/dataStore';
-import type { Character } from '../../types';
+import type { Character, ClassFeature } from '../../types';
+import { collapseGroups } from '../../utils/classChoices';
+import { chosenDomains, clericLevel, domainsFor, getDomain, ownedFeats } from '../../utils/domains';
+import { useCharacterStore } from '../../store/characterStore';
 import { useContainerWide } from '../../lib/useContainerWide';
 
 interface Props { char: Character }
@@ -13,13 +16,42 @@ export function FeaturesPanel({ char }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const wide = useContainerWide(rootRef, 760);
 
-  const allFeatures = char.classes.flatMap(e => {
+  const setChoice = useCharacterStore(s => s.setClassFeatureChoice);
+  const domains = chosenDomains(char);
+  const unknownDomains = domains.filter(d => !d.domain);
+  const feats = ownedFeats(char);
+
+  const classFeatures: (ClassFeature & { className: string })[] = char.classes.flatMap(e => {
     const cls = getClass(e.classId);
     if (!cls) return [];
-    return cls.features
+    return collapseGroups(cls.features as ClassFeature[])
       .filter(f => f.level <= e.level)
+      // The domains have their own entries: listing every possible one would say nothing
+      .map(f => (f.step === 'classChoices'
+        ? { ...f, choices: undefined, name: domains.length ? `${f.name}: ${domains.map(d => d.domain?.name ?? d.saved).join(', ')}` : f.name }
+        : f))
       .map(f => ({ ...f, className: cls.name }));
   });
+  const domainPowers = domains.flatMap(({ domain }) => (domain?.powers ?? [])
+    .filter(p => p.level <= clericLevel(char))
+    .map(p => ({ ...p, className: `Dominio ${domain!.name}` }) as ClassFeature & { className: string }));
+  const allFeatures = [...classFeatures, ...domainPowers];
+
+  /** A saved domain the rules do not have: offered for replacement. */
+  const domainWarnings = unknownDomains.map(({ featureName, saved }) => (
+    <div key={featureName} className="status-warning" role="alert" style={{ margin: 0 }}>
+      <p>⚠ Il dominio «{saved}» non è fra quelli del regolamento: non ha poteri né incantesimi.</p>
+      <select
+        className="pf-input w-full mt-2" aria-label={`Sostituisci il dominio ${saved}`} value=""
+        onChange={e => { if (e.target.value) setChoice(char.id, featureName, e.target.value); }}
+      >
+        <option value="">Scegli un altro dominio…</option>
+        {domainsFor(char.deity)
+          .filter(d => !domains.some(c => getDomain(c.saved)?.name === d.name))
+          .map(d => <option key={d.name} value={d.name}>{d.name}</option>)}
+      </select>
+    </div>
+  ));
 
   const byLevel = allFeatures.reduce<Record<number, typeof allFeatures>>((acc, f) => {
     (acc[f.level] ??= []).push(f);
@@ -30,6 +62,7 @@ export function FeaturesPanel({ char }: Props) {
 
   return (
     <div ref={rootRef} className="space-y-3">
+      {domainWarnings}
       {!wide && (
       <div className="flex gap-3 border-b" style={{ borderColor: 'var(--theme-ghost-border)' }}>
         <button
@@ -52,7 +85,7 @@ export function FeaturesPanel({ char }: Props) {
             background: 'transparent',
           }}
         >
-          Talenti ({char.feats.length})
+          Talenti ({feats.length})
         </button>
       </div>
       )}
@@ -108,12 +141,12 @@ export function FeaturesPanel({ char }: Props) {
         </div>
           </div>
           <div className="sheet-col">
-            <div className="label-rune">Talenti ({char.feats.length})</div>
+            <div className="label-rune">Talenti ({feats.length})</div>
         <div className="space-y-2">
-          {char.feats.length === 0 && (
+          {feats.length === 0 && (
             <p className="text-sm text-center py-4" style={{ color: 'var(--theme-text-faint)' }}>Nessun talento.</p>
           )}
-          {char.feats.map(featId => {
+          {feats.map(featId => {
             const feat = mergedFeats.find(f => f.id === featId);
             return (
               <div key={featId} className="pf-panel p-3">
@@ -195,10 +228,10 @@ export function FeaturesPanel({ char }: Props) {
           )}
           {tab === 'feats' && (
         <div className="space-y-2">
-          {char.feats.length === 0 && (
+          {feats.length === 0 && (
             <p className="text-sm text-center py-4" style={{ color: 'var(--theme-text-faint)' }}>Nessun talento.</p>
           )}
-          {char.feats.map(featId => {
+          {feats.map(featId => {
             const feat = mergedFeats.find(f => f.id === featId);
             return (
               <div key={featId} className="pf-panel p-3">

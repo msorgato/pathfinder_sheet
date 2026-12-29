@@ -12,6 +12,11 @@ export const MONK: ClassDefinition = {
   id: 'monk',
   name: 'Monaco',
   description: 'Un maestro del combattimento a mani nude che perfeziona corpo e mente.',
+  category: 'base',
+  lore: {
+    intro: 'Per il modello esemplare, le arti marziali oltrepassano il campo di battaglia: esse sono uno stile di vita, una dottrina, uno stato mentale. Questi combattenti artisti scoprono le vie del combattimento oltre spade e scudi, e le trovano in se stessi, diventano armi in grado di paralizzare ed uccidere come lame affilate. Questi monaci (così chiamati poiché aderiscono a filosofie antiche e rigorose discipline marziali) elevano i loro corpi per trasformarli in armi da guerra, siano essi asceti studiosi di strategie militari o litigiosi autodidatti. I monaci percorrono la via della disciplina e quelli con la volontà di resistere su quella via scoprono in se stessi non che cosa sono, ma che cosa sono destinati ad essere.',
+    role: 'I monaci eccellono nel superare persino i pericoli più scoraggianti, nel colpire dove non ci si aspetta e nell\'approfittare delle vulnerabilità dei nemici. Veloci nella corsa ed esperti nel combattimento, i monaci possono attraversare facilmente qualsiasi campo di battaglia, aiutando gli alleati dovunque si abbia più bisogno di loro.',
+  },
   hitDie: 8,
   bab: 'three-quarters',
   saves: { fort: 'good', ref: 'good', will: 'good' },

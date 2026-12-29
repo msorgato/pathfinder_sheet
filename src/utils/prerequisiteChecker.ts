@@ -1,6 +1,7 @@
 import type { Character, FeatDefinition, AbilityKey } from '../types';
 import { RACES } from '../data/races';
 import { permanentAbilityScores, totalBAB } from './calculations';
+import { ownedFeats } from './domains';
 
 const ABILITY_MAP: Record<string, AbilityKey> = {
   forza: 'str', destrezza: 'dex', costituzione: 'con',
@@ -11,6 +12,8 @@ const CLASS_ID_MAP: Record<string, string> = {
   guerriero: 'fighter', ladro: 'rogue', mago: 'wizard', monaco: 'monk',
   barbaro: 'barbarian', bardo: 'bard', chierico: 'cleric', druido: 'druid',
   paladino: 'paladin', ranger: 'ranger', stregone: 'sorcerer',
+  antipaladino: 'antipaladin', cavaliere: 'cavalier', convocatore: 'summoner', ninja: 'ninja', samurai: 'samurai',
+  alchimista: 'alchemist', fattucchiere: 'witch', inquisitore: 'inquisitor', magus: 'magus', morfico: 'shifter', oracolo: 'oracle', pistolero: 'gunslinger', vigilante: 'vigilante',
 };
 
 // Pairs of [Italian lowercase key, skillId] — longer names first to avoid partial matches
@@ -126,7 +129,7 @@ function evalTerm(
 
   // Feat prerequisite: match by name
   const featMatch = allFeats.find(f => f.name.toLowerCase() === t);
-  if (featMatch) return char.feats.includes(featMatch.id);
+  if (featMatch) return ownedFeats(char).includes(featMatch.id);
 
   return null; // Cannot determine
 }
@@ -149,7 +152,7 @@ export function checkPrerequisites(
   if (!feat.prerequisites?.trim()) return { met: true, unmetTerms: [], unverifiedTerms: [] };
 
   const scores = permanentAbilityScores(char);
-  const bab = totalBAB(char.classes);
+  const bab = totalBAB(char.classes, char.classFeatureChoices);
 
   // Each comma-separated clause must be satisfied (AND)
   const clauses = feat.prerequisites.split(',').map(s => s.trim()).filter(c => !PLACEHOLDER.test(c));

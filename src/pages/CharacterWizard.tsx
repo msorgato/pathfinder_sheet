@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCharacterStore } from '../store/characterStore';
-import { buildCharacterDraft, type CharacterDraftInput } from '../utils/characterDraft';
+import { characterClassSkills } from '../utils/domains';
+import { buildCharacterDraft, hasChoiceStep, type CharacterDraftInput } from '../utils/characterDraft';
 import { Step1_Race } from '../components/wizard/Step1_Race';
 import { Step2_Class } from '../components/wizard/Step2_Class';
 import { Step3_Abilities } from '../components/wizard/Step3_Abilities';
@@ -9,8 +10,10 @@ import { Step4_Skills } from '../components/wizard/Step4_Skills';
 import { Step5_Feats } from '../components/wizard/Step5_Feats';
 import { Step6_Spells } from '../components/wizard/Step6_Spells';
 import { Step7_Details } from '../components/wizard/Step7_Details';
+import { Step_ClassChoices } from '../components/wizard/Step_ClassChoices';
+import { CLASS_CHOICES_STEP, ClassChoicesStepContext } from '../components/wizard/wizardSteps';
 
-type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type StepId = 1 | 2 | typeof CLASS_CHOICES_STEP | 3 | 4 | 5 | 6 | 7;
 
 interface WizardState extends CharacterDraftInput {
   step: StepId;
@@ -25,6 +28,7 @@ const defaultState: WizardState = {
   skillRanks: {},
   feats: [],
   bonusFeats: [],
+  classChoices: {},
   knownSpells: [],
   details: {},
 };
@@ -51,7 +55,9 @@ export function CharacterWizard() {
   };
 
   const { step } = state;
+  const extraStep = hasChoiceStep(state.classId);
 
+  const content = () => {
   if (step === 1) {
     return (
       <Step1_Race
@@ -67,9 +73,24 @@ export function CharacterWizard() {
     return (
       <Step2_Class
         selectedClassId={state.classId}
-        onSelect={classId => setState(s => ({ ...s, classId }))}
-        onNext={() => go(3)}
+        classChoices={state.classChoices}
+        onSelect={(classId, classChoices) => setState(s => ({ ...s, classId, classChoices }))}
+        // The class has just been set: read it from the state, not from this render
+        onNext={() => setState(s => ({ ...s, step: hasChoiceStep(s.classId) ? CLASS_CHOICES_STEP : 3 }))}
         onBack={() => go(1)}
+      />
+    );
+  }
+
+  if (step === CLASS_CHOICES_STEP) {
+    return (
+      <Step_ClassChoices
+        classId={state.classId}
+        classChoices={state.classChoices}
+        deity={state.details.deity}
+        onSelect={(classChoices, deity) => setState(s => ({ ...s, classChoices, details: { ...s.details, deity } }))}
+        onNext={() => go(3)}
+        onBack={() => go(2)}
       />
     );
   }
@@ -80,7 +101,7 @@ export function CharacterWizard() {
         scores={state.abilityScores}
         onChange={scores => setState(s => ({ ...s, abilityScores: scores }))}
         onNext={() => go(4)}
-        onBack={() => go(2)}
+        onBack={() => go(extraStep ? CLASS_CHOICES_STEP : 2)}
       />
     );
   }
@@ -89,6 +110,7 @@ export function CharacterWizard() {
     return (
       <Step4_Skills
         classId={state.classId}
+        extraClassSkills={[...characterClassSkills(draft)]}
         raceId={state.raceId}
         abilityScores={state.abilityScores}
         skillRanks={state.skillRanks}
@@ -131,9 +153,13 @@ export function CharacterWizard() {
     <Step7_Details
       raceId={state.raceId}
       details={state.details}
+      deityChosen={extraStep}
       onChange={details => setState(s => ({ ...s, details }))}
       onFinish={finish}
       onBack={() => go(6)}
     />
   );
+  };
+
+  return <ClassChoicesStepContext.Provider value={extraStep}>{content()}</ClassChoicesStepContext.Provider>;
 }

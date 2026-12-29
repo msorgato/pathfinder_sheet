@@ -94,7 +94,7 @@ export function LobbiesPage() {
         {/* Summary */}
         {lobbies.length > 0 && totalUnread > 0 && (
           <p className="text-xs mb-3" style={{ color: 'var(--theme-accent)' }}>
-            {totalUnread} messaggio{totalUnread !== 1 ? 'i' : ''} non letti
+            {totalUnread} messagg{totalUnread === 1 ? 'io non letto' : 'i non letti'}
           </p>
         )}
 
@@ -153,7 +153,7 @@ export function LobbiesPage() {
                   </div>
                   <p className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>
                     Codice: <span className="font-mono font-bold">{lobby.code}</span>
-                    {' · '}{lobby.memberCount} membro{lobby.memberCount !== 1 ? 'i' : ''}
+                    {' · '}{lobby.memberCount} membr{lobby.memberCount === 1 ? 'o' : 'i'}
                     {' · '}{lobby.ownerId === uid ? 'Owner' : `Owner: ${lobby.ownerName}`}
                   </p>
                 </div>

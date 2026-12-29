@@ -34,7 +34,7 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
 
   // For spellbook casters: auto-add all cantrips on mount
   useEffect(() => {
-    if (!spellcasting?.usesSpellbook) return;
+    if (!spellcasting?.usesSpellbook || !spellcasting.spellbook.cantrips) return;
     const cantrips = getSpellsForClassAndLevel(0);
     const alreadyHasAny = knownSpells.some(ks => ks.classId === classId);
     if (!alreadyHasAny && cantrips.length > 0) {
@@ -92,7 +92,8 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
 
   // Spellbook initial selection: cantrips are auto-added, user picks 1st-level spells
   const intMod = abilityMod(abilityScores.int);
-  const firstLevelSlots = 3 + intMod;
+  const { startingFirstLevel, cantrips: hasCantrips } = spellcasting.spellbook;
+  const firstLevelSlots = startingFirstLevel + intMod;
   const selected1stLevel = knownSpells.filter(ks => ks.classId === classId && ks.spellLevel === 1);
   const spells1stLevel = getSpellsForClassAndLevel(1).sort((a, b) => a.name.localeCompare(b.name));
   const spellsLeft = firstLevelSlots - selected1stLevel.length;
@@ -127,7 +128,7 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
             <span>INT: <strong style={{ color: 'var(--theme-accent)' }}>{abilityScore}</strong></span>
           </div>
           <p className="text-xs mt-1" style={{ color: 'var(--theme-text-faint)' }}>
-            I trucchetti sono tutti pre-selezionati (gratuiti per il Mago). Scegli <strong style={{ color: 'var(--theme-accent)' }}>{firstLevelSlots}</strong> incantesimi di 1° livello (3 + modificatore INT).
+            {hasCantrips && 'I trucchetti sono tutti pre-selezionati, senza costo. '}Scegli <strong style={{ color: 'var(--theme-accent)' }}>{firstLevelSlots}</strong> incantesimi di 1° livello ({startingFirstLevel} + modificatore INT).
           </p>
         </div>
 
@@ -147,6 +148,7 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
         </div>
 
         {/* Cantrip selector */}
+        {hasCantrips && (<>
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm font-semibold" style={{ color: 'var(--theme-accent)' }}>
             Trucchetti
@@ -188,6 +190,8 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
             <p className="text-center py-2 text-sm" style={{ color: 'var(--theme-text-faint)' }}>Nessun trucchetto disponibile.</p>
           )}
         </div>
+
+        </>)}
 
         {/* 1st-level spell picker */}
         <div className="flex items-center justify-between mb-2">

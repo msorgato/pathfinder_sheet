@@ -1,4 +1,5 @@
-import type { Character, CharacterClassEntry, AbilityKey } from '../types';
+import type { Character, CharacterClassEntry, AbilityKey, BabProgression, ClassFeatureChoice } from '../types';
+import { chosenOptions } from './classOptions';
 import { getClass } from '../data/classes';
 import type { ResolvedSpellcasting } from './spellcasting';
 import { getRace } from '../data/races';
@@ -54,18 +55,22 @@ export function permanentAbilityScores(char: Character): Record<AbilityKey, numb
 }
 
 // ── BAB ──────────────────────────────────────────────────────────────────────
-export function classBAB(classId: string, classLevel: number): number {
+export function classBAB(classId: string, classLevel: number, override?: BabProgression): number {
   const cls = getClass(classId);
   if (!cls) return 0;
-  const bab = cls.bab;
+  const bab = override ?? cls.bab;
   if (Array.isArray(bab)) return bab[classLevel - 1] ?? 0;
   if (bab === 'full') return classLevel;
   if (bab === 'three-quarters') return Math.floor((classLevel * 3) / 4);
   return Math.floor(classLevel / 2);
 }
 
-export function totalBAB(classes: CharacterClassEntry[]): number {
-  return classes.reduce((sum, e) => sum + classBAB(e.classId, e.level), 0);
+/** A chosen option (e.g. a specialization) can replace the progression of its class. */
+export function totalBAB(classes: CharacterClassEntry[], choices?: ClassFeatureChoice[]): number {
+  return classes.reduce((sum, e) => {
+    const override = chosenOptions({ classes, classFeatureChoices: choices }, e.classId).find(o => o.bab)?.bab;
+    return sum + classBAB(e.classId, e.level, override);
+  }, 0);
 }
 
 export function attackChain(bab: number): number[] {

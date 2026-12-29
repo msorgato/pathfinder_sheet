@@ -16,6 +16,11 @@ export const ROGUE: ClassDefinition = {
   id: 'rogue',
   name: 'Ladro',
   description: 'Un esperto di inganni, trappole e attacchi furtivi.',
+  category: 'base',
+  lore: {
+    intro: 'La vita è un\'avventura infinita per coloro che vivono del proprio ingegno. Sempre un passo avanti al pericolo, i Ladri sbarcano il lunario grazie ad astuzia, abilità e fascino per piegare il destino a loro favore. Non sapendo mai cosa aspettarsi, sono sempre pronti a tutto; essi diventano maestri di una vasta gamma di Abilità, si addestrano ad essere manipolatori esperti, acrobati agili, silenziosi inseguitori o cercano di padroneggiare altre professioni o capacità. Furfanti e giocatori d\'azzardo, diplomatici e loquaci, banditi e cacciatori di taglie, esploratori ed investigatori, tutti potrebbero essere considerati dei Ladri, così come innumerevoli altri professionisti che contano sull\'ingegno, il valore o la fortuna. Anche se molti Ladri preferiscono le città e le innumerevoli opportunità della civiltà, alcuni abbracciano la vita da strada, viaggiando lontano, incontrando molte genti ed affrontando incredibili pericoli nell\'inseguire altrettanto incredibili ricchezze. Alla fine, chiunque desideri plasmare il proprio destino e la propria vita potrebbe essere chiamato Ladro.',
+    role: 'I Ladri eccellono nel muoversi senza esser visti e cogliere i nemici di sorpresa, e tendono ad evitare il combattimento corpo a corpo. Le molteplici Abilità e capacità permettono loro di essere versatili, e di differenziarsi notevolmente gli uni con gli altri. La maggior parte, tuttavia, eccelle nel superare ostacoli di tutti i tipi, dall\'aprire porte o disattivare trappole, ad oltrepassare con astuzia pericoli magici e imbrogliare avversari poco attenti.',
+  },
   hitDie: 8,
   bab: 'three-quarters',
   saves: { fort: 'poor', ref: 'good', will: 'poor' },
