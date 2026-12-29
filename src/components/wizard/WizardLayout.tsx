@@ -6,14 +6,15 @@ interface Props {
   onBack?: () => void;
   onNext?: () => void;
   nextLabel?: string;
-  nextDisabled?: boolean;
+  /** What is still missing or wrong in this step: the user cannot go on, and reads why. */
+  blockReason?: string | null;
 }
 
 const STEPS = ['Razza', 'Classe', 'Caratteristiche', 'Abilità', 'Talenti', 'Incantesimi', 'Dettagli'];
 
 export function WizardLayout({
   step, title, children, onBack, onNext,
-  nextLabel = 'Avanti', nextDisabled = false,
+  nextLabel = 'Avanti', blockReason = null,
 }: Props) {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--theme-bg)' }}>
@@ -61,6 +62,11 @@ export function WizardLayout({
       </div>
 
       {/* Footer buttons */}
+      {blockReason && (
+        <p id="wizard-blocked" role="status" className="step-blocked">
+          <span aria-hidden="true">ℹ </span>{blockReason}
+        </p>
+      )}
       <div
         className="px-6 py-4 flex justify-between gap-4"
         style={{ background: 'var(--theme-bg-panel)', borderTop: '1px solid var(--theme-border)' }}
@@ -71,7 +77,8 @@ export function WizardLayout({
         <button
           className="pf-btn pf-btn-gold"
           onClick={onNext}
-          disabled={nextDisabled || !onNext}
+          disabled={!!blockReason || !onNext}
+          aria-describedby={blockReason ? 'wizard-blocked' : undefined}
         >
           {nextLabel} →
         </button>

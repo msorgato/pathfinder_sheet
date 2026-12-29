@@ -2,11 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 
 vi.mock('../lib/firebase', () => ({ auth: { currentUser: null }, db: {} }));
-const { mockSpells } = vi.hoisted(() => ({ mockSpells: [] as unknown[] }));
+const { mockSpells, mockFeats } = vi.hoisted(() => ({ mockSpells: [] as unknown[], mockFeats: [] as unknown[] }));
 vi.mock('../store/dataStore', async importActual => ({
   ...(await importActual<typeof import('../store/dataStore')>()),
   useMergedSpells: () => mockSpells,
+  useMergedFeats: () => mockFeats,
 }));
+const { wide } = vi.hoisted(() => ({ wide: { value: false } }));
+vi.mock('../lib/useContainerWide', () => ({ useContainerWide: () => wide.value }));
 vi.mock('../lib/firestoreSync', () => ({ saveCharacter: vi.fn(), deleteCharacterDoc: vi.fn(), loadCharacters: vi.fn() }));
 
 import type { Character } from '../types';
@@ -81,6 +84,16 @@ describe('SheetBody', () => {
     const html = render(layout, 'features');
     expect(html).toContain('Capacità di Classe');
     expect(html).toMatch(/Talenti \((<!-- -->)?0(<!-- -->)?\)/);
+  });
+
+  it('features tab shows the feat type in Italian, with its subtype', () => {
+    mockFeats.push({ id: 'stile', name: 'Stile della Follia', description: '', benefit: '', type: 'Combat', subtype: 'Style' });
+    // Wide layout: the feats are listed without going through the sub-tabs
+    wide.value = true;
+    const html = renderToString(<SheetBody char={{ ...char, feats: ['stile'] }} tab="features" onTabChange={() => {}} layout="desktop" onQuickRoll={() => {}} />);
+    wide.value = false;
+    mockFeats.length = 0;
+    expect(html).toContain('Combattimento, Stile');
   });
 
   it.each(['mobile', 'desktop'] as const)('%s: equipment tab groups its content in two columns', layout => {

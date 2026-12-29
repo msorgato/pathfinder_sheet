@@ -95,7 +95,10 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
   const firstLevelSlots = 3 + intMod;
   const selected1stLevel = knownSpells.filter(ks => ks.classId === classId && ks.spellLevel === 1);
   const spells1stLevel = getSpellsForClassAndLevel(1).sort((a, b) => a.name.localeCompare(b.name));
-  const canProceedSpellbook = selected1stLevel.length >= firstLevelSlots;
+  const spellsLeft = firstLevelSlots - selected1stLevel.length;
+  const spellbookBlockReason = spellsLeft > 0
+    ? `Scegli ancora ${spellsLeft} ${spellsLeft === 1 ? 'incantesimo' : 'incantesimi'} di 1° livello.`
+    : null;
 
   const spellsCantrips = getSpellsForClassAndLevel(0).sort((a, b) => a.name.localeCompare(b.name));
   const selectedCantrips = knownSpells.filter(ks => ks.classId === classId && ks.spellLevel === 0);
@@ -116,7 +119,7 @@ export function Step6_Spells({ classId, abilityScores, knownSpells, onChange, on
         title="Libro di Magie"
         onBack={onBack}
         onNext={onNext}
-        nextDisabled={!canProceedSpellbook}
+        blockReason={spellbookBlockReason}
       >
         <div className="pf-panel p-3 mb-4 text-sm" style={{ color: 'var(--theme-text-muted)' }}>
           <div className="flex flex-wrap gap-x-4 gap-y-1">

@@ -134,21 +134,27 @@ function evalTerm(
 export interface PrerequisiteResult {
   met: boolean;
   unmetTerms: string[];
+  /** Clauses the app cannot evaluate: they do not block the feat. */
+  unverifiedTerms: string[];
 }
+
+/** "-", "—" and the like stand for "no prerequisite". */
+export const PLACEHOLDER = /^[-–—.\s]*$/;
 
 export function checkPrerequisites(
   feat: FeatDefinition,
   char: Character,
   allFeats: FeatDefinition[],
 ): PrerequisiteResult {
-  if (!feat.prerequisites?.trim()) return { met: true, unmetTerms: [] };
+  if (!feat.prerequisites?.trim()) return { met: true, unmetTerms: [], unverifiedTerms: [] };
 
   const scores = permanentAbilityScores(char);
   const bab = totalBAB(char.classes);
 
   // Each comma-separated clause must be satisfied (AND)
-  const clauses = feat.prerequisites.split(',').map(s => s.trim()).filter(Boolean);
+  const clauses = feat.prerequisites.split(',').map(s => s.trim()).filter(c => !PLACEHOLDER.test(c));
   const unmetTerms: string[] = [];
+  const unverifiedTerms: string[] = [];
 
   for (const clause of clauses) {
     // Within a clause, " o " introduces OR alternatives
@@ -156,13 +162,11 @@ export function checkPrerequisites(
     const results = alts.map(a => evalTerm(a, char, allFeats, scores, bab));
 
     const anyTrue = results.some(r => r === true);
-    const allFalse = results.every(r => r === false);
+    if (anyTrue) continue;
 
-    // Block only if every alternative is definitively false (no nulls, no trues)
-    if (!anyTrue && allFalse) {
-      unmetTerms.push(clause);
-    }
+    // Block only if every alternative is definitively false; otherwise it stays to be verified
+    (results.every(r => r === false) ? unmetTerms : unverifiedTerms).push(clause.replace(/[.;]+$/, ''));
   }
 
-  return { met: unmetTerms.length === 0, unmetTerms };
+  return { met: unmetTerms.length === 0, unmetTerms, unverifiedTerms };
 }

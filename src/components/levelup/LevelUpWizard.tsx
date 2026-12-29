@@ -7,7 +7,7 @@ import { getClass } from '../../data/classes';
 import { resolveSpellcasting, spellLevelFor } from '../../utils/spellcasting';
 import { getRace } from '../../data/races';
 import {
-  permanentAbilityScores, abilityMod, featLevels, abilityIncreaseLevels, computeSpellSlots,
+  permanentAbilityScores, abilityMod, featLevels, abilityIncreaseLevels, computeSpellSlots, projectLevelUp,
 } from '../../utils/calculations';
 import { useCharacterStore } from '../../store/characterStore';
 import type { Character, AbilityKey, KnownSpell, ClassFeatureChoice, ClassFeature, CustomClassFeature, SpellDefinition } from '../../types';
@@ -15,7 +15,8 @@ import type { Character, AbilityKey, KnownSpell, ClassFeatureChoice, ClassFeatur
 function isBuiltinFeature(f: ClassFeature | CustomClassFeature): f is ClassFeature {
   return 'choiceType' in f;
 }
-import { checkPrerequisites } from '../../utils/prerequisiteChecker';
+import { checkSelection } from '../../utils/featCatalog';
+import { FeatPicker } from '../feats/FeatPicker';
 
 const ABILITY_LABELS: Record<AbilityKey, string> = {
   str: 'FOR', dex: 'DES', con: 'COS', int: 'INT', wis: 'SAG', cha: 'CAR',
@@ -46,12 +47,10 @@ export function LevelUpWizard({ char, onClose }: Props) {
   const [skillRanksDelta, setSkillRanksDelta] = useState<Record<string, number>>({});
   const [selectedFeat, setSelectedFeat] = useState('');
   const [abilityIncrease, setAbilityIncrease] = useState<AbilityKey | null>(null);
-  const [featSearch, setFeatSearch] = useState('');
   const [newSpellIds, setNewSpellIds] = useState<string[]>([]);
   const [spellSearch, setSpellSearch] = useState('');
   const [spellFilterLevel, setSpellFilterLevel] = useState<number | 'all'>('all');
   const [classFeatureChoices, setClassFeatureChoices] = useState<Record<string, string>>({});
-  const [cfSearch, setCfSearch] = useState('');
 
   const publishedCustomClasses = useDataStore(s => s.publishedCustomClasses);
   const allClasses = [...CLASSES, ...publishedCustomClasses];
@@ -117,12 +116,22 @@ export function LevelUpWizard({ char, onClose }: Props) {
 
   const steps = [
     'class', 'hp', 'skills',
+    // Before the feats, as in the rules: the increase can meet their prerequisites
+    needsAbility ? 'ability' : null,
     needsClassFeatureChoice ? 'classfeature' : null,
     needsFeat ? 'feat' : null,
-    needsAbility ? 'ability' : null,
     isSpellbookCaster ? 'spells' : null,
     'confirm',
   ].filter(Boolean) as string[];
+  // Bonus combat feats chosen in this level, by feature
+  const combatFeatures = newFeaturesNeedingChoices.filter(f => f.choiceType === 'combat_feat');
+  const bonusFeatIds = (features: typeof combatFeatures) =>
+    features.map(f => classFeatureChoices[f.name]).filter(Boolean);
+  /** The character after this level, with the bonus feats of the given features. */
+  const featOwner = (features: typeof combatFeatures) => projectLevelUp(char, {
+    classId: selectedClassId, skillRanksDelta, abilityIncrease, feats: bonusFeatIds(features),
+  });
+
   const stepIdx = steps.indexOf(step);
   const isLast = step === 'confirm';
 
@@ -135,16 +144,38 @@ export function LevelUpWizard({ char, onClose }: Props) {
     if (prev) setStep(prev as typeof step);
   };
 
-  const canProceed = () => {
-    if (step === 'class') return !!selectedClassId;
-    if (step === 'hp') return hpRoll !== null;
-    if (step === 'skills') return deltaLeft === 0;
-    if (step === 'classfeature') return newFeaturesNeedingChoices.every(f => !!classFeatureChoices[f.name]);
-    if (step === 'feat') return !!selectedFeat;
-    if (step === 'ability') return !!abilityIncrease;
-    if (step === 'spells') return newSpellIds.length === maxToLearn;
-    return true;
+  /** What is still missing or wrong in this step; null when the user can go on. */
+  const blockReason = (): string | null => {
+    const featProblem = (featId: string, owner: Character) => {
+      const problem = checkSelection([featId], owner, FEATS)[0];
+      return problem ? `${FEATS.find(f => f.id === featId)?.name}: ${problem}` : null;
+    };
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+    if (step === 'class') return selectedClassId ? null : 'Scegli la classe da aumentare.';
+    if (step === 'hp') return hpRoll !== null ? null : 'Tira il dado, inserisci il risultato o scegli il massimo.';
+    if (step === 'skills') {
+      if (deltaLeft > 0) return `Assegna ancora ${plural(deltaLeft, 'grado', 'gradi')} di abilità.`;
+      if (deltaLeft < 0) return `Togli ${plural(-deltaLeft, 'grado', 'gradi')} di abilità: ne hai assegnati troppi.`;
+    }
+    if (step === 'ability') return abilityIncrease ? null : 'Scegli la caratteristica da aumentare.';
+    if (step === 'classfeature') {
+      const missing = newFeaturesNeedingChoices.find(f => !classFeatureChoices[f.name]);
+      if (missing) return `Fai la tua scelta per «${missing.name}».`;
+      for (const [i, f] of combatFeatures.entries()) {
+        const reason = featProblem(classFeatureChoices[f.name], featOwner(combatFeatures.slice(0, i)));
+        if (reason) return reason;
+      }
+    }
+    if (step === 'feat') return selectedFeat ? featProblem(selectedFeat, featOwner(combatFeatures)) : 'Scegli un talento.';
+    if (step === 'spells') {
+      const left = maxToLearn - newSpellIds.length;
+      if (left > 0) return `Scegli ancora ${plural(left, 'incantesimo', 'incantesimi')}.`;
+      if (left < 0) return `Togli ${plural(-left, 'incantesimo', 'incantesimi')}: ne hai scelti troppi.`;
+    }
+    return null;
   };
+  const blocked = blockReason();
 
   const commit = () => {
     if (!selectedCls) return;
@@ -203,7 +234,7 @@ export function LevelUpWizard({ char, onClose }: Props) {
         style={{ background: 'var(--theme-bg-panel-2)', border: '2px solid var(--theme-accent)', maxHeight: '90vh' }}
       >
         {/* Header */}
-        <div className="pf-header px-6 py-4 rounded-t-xl flex items-center justify-between">
+        <div className="pf-header shrink-0 px-6 py-4 rounded-t-xl flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold" style={{ color: 'var(--theme-text)' }}>
               ⬆ Level Up → {nextLevel}
@@ -216,7 +247,7 @@ export function LevelUpWizard({ char, onClose }: Props) {
         </div>
 
         {/* Progress */}
-        <div className="px-6 pt-3 pb-1">
+        <div className="shrink-0 px-6 pt-3 pb-1">
           <div className="flex gap-1">
             {steps.map((s, i) => (
               <div
@@ -229,7 +260,7 @@ export function LevelUpWizard({ char, onClose }: Props) {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div key={step} className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
 
           {/* STEP: CLASS */}
           {step === 'class' && (
@@ -407,46 +438,15 @@ export function LevelUpWizard({ char, onClose }: Props) {
                   <p className="text-xs mb-3" style={{ color: 'var(--theme-text-muted)' }}>{feature.description}</p>
 
                   {feature.choiceType === 'combat_feat' && (
-                    <div>
-                      <input
-                        className="pf-input mb-3"
-                        placeholder="Cerca talento da combattimento..."
-                        value={cfSearch}
-                        onChange={e => setCfSearch(e.target.value)}
-                      />
-                      <div className="space-y-2 max-h-56 overflow-y-auto">
-                        {(() => {
-                          const otherChosenThisLevel = new Set(
-                            newFeaturesNeedingChoices
-                              .filter(f => f.choiceType === 'combat_feat' && f.name !== feature.name)
-                              .map(f => classFeatureChoices[f.name])
-                              .filter(Boolean),
-                          );
-                          return FEATS.filter(f => {
-                            if (f.type !== 'Combat') return false;
-                            if (!f.name.toLowerCase().includes(cfSearch.toLowerCase())) return false;
-                            if (char.feats.includes(f.id) && !f.repeatable) return false;
-                            if (otherChosenThisLevel.has(f.id)) return false;
-                            return checkPrerequisites(f, char, FEATS).met;
-                          }).sort((a, b) => a.name.localeCompare(b.name)).map(f => (
-                          <button
-                            key={f.id}
-                            onClick={() => setClassFeatureChoices(prev => ({ ...prev, [feature.name]: f.id }))}
-                            className="w-full text-left pf-panel p-3 transition-all"
-                            style={{ borderColor: classFeatureChoices[feature.name] === f.id ? 'var(--theme-accent)' : 'var(--theme-border)' }}
-                          >
-                            <div className="font-semibold" style={{ fontSize: 14, color: classFeatureChoices[feature.name] === f.id ? 'var(--theme-accent)' : 'var(--theme-text)' }}>
-                              {f.name}
-                            </div>
-                            {f.prerequisites && (
-                              <div style={{ fontSize: 13, color: 'var(--theme-border-strong)' }}>Prerequisiti: {f.prerequisites}</div>
-                            )}
-                            <div style={{ fontSize: 13, color: 'var(--theme-text-muted)' }}>{f.benefit}</div>
-                          </button>
-                        ));
-                        })()}
-                      </div>
-                    </div>
+                    <FeatPicker
+                      feats={FEATS.filter(f => f.type === 'Combat')}
+                      allFeats={FEATS}
+                      char={featOwner(combatFeatures.slice(0, combatFeatures.indexOf(feature)))}
+                      selected={classFeatureChoices[feature.name] ? [classFeatureChoices[feature.name]] : []}
+                      max={1}
+                      replaceWhenFull
+                      onChange={([id]) => setClassFeatureChoices(prev => ({ ...prev, [feature.name]: id }))}
+                    />
                   )}
 
                   {feature.choiceType === 'class_list' && feature.choices && (
@@ -474,48 +474,15 @@ export function LevelUpWizard({ char, onClose }: Props) {
               <h3 className="font-bold mb-3" style={{ fontSize: 17, color: 'var(--theme-accent)' }}>
                 Scegli un Talento (livello {nextLevel})
               </h3>
-              <input
-                className="pf-input mb-3"
-                placeholder="Cerca talento..."
-                value={featSearch}
-                onChange={e => setFeatSearch(e.target.value)}
+              <FeatPicker
+                feats={FEATS}
+                allFeats={FEATS}
+                char={featOwner(combatFeatures)}
+                selected={selectedFeat ? [selectedFeat] : []}
+                max={1}
+                replaceWhenFull
+                onChange={([id]) => setSelectedFeat(id)}
               />
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {FEATS.filter(f => {
-                  const bonusFeatsThisLevel = new Set(
-                    newFeaturesNeedingChoices
-                      .filter(nf => nf.choiceType === 'combat_feat')
-                      .map(nf => classFeatureChoices[nf.name])
-                      .filter(Boolean),
-                  );
-                  if (!f.name.toLowerCase().includes(featSearch.toLowerCase())) return false;
-                  if (char.feats.includes(f.id) && !f.repeatable) return false;
-                  if (bonusFeatsThisLevel.has(f.id) && !f.repeatable) return false;
-                  return checkPrerequisites(f, char, FEATS).met;
-                }).sort((a, b) => a.name.localeCompare(b.name)).map(f => (
-                  <button
-                    key={f.id}
-                    onClick={() => setSelectedFeat(f.id)}
-                    className="w-full text-left pf-panel p-3 transition-all"
-                    style={{ borderColor: selectedFeat === f.id ? 'var(--theme-accent)' : 'var(--theme-border)' }}
-                  >
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold" style={{ fontSize: 15, color: selectedFeat === f.id ? 'var(--theme-accent)' : 'var(--theme-text)' }}>
-                        {f.name}
-                      </span>
-                      {f.repeatable && (
-                        <span className="px-1 rounded" style={{ fontSize: 13, background: 'var(--theme-bg)', color: 'var(--theme-text-faint)' }}>
-                          ripetibile
-                        </span>
-                      )}
-                    </div>
-                    {f.prerequisites && (
-                      <div style={{ fontSize: 13, color: 'var(--theme-border-strong)' }}>Prerequisiti: {f.prerequisites}</div>
-                    )}
-                    <div style={{ fontSize: 13, marginTop: 2, color: 'var(--theme-text-muted)' }}>{f.benefit}</div>
-                  </button>
-                ))}
-              </div>
             </div>
           )}
 
@@ -716,7 +683,12 @@ export function LevelUpWizard({ char, onClose }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 flex justify-between gap-3" style={{ borderTop: '1px solid var(--theme-ghost-border)' }}>
+        {blocked && (
+          <p id="level-up-blocked" role="status" className="step-blocked">
+            <span aria-hidden="true">ℹ </span>{blocked}
+          </p>
+        )}
+        <div className="shrink-0 px-6 py-4 flex justify-between gap-3" style={{ borderTop: '1px solid var(--theme-ghost-border)' }}>
           <button className="pf-btn pf-btn-ghost" onClick={stepIdx > 0 ? goBack : onClose}>
             {stepIdx > 0 ? '← Indietro' : 'Annulla'}
           </button>
@@ -728,7 +700,8 @@ export function LevelUpWizard({ char, onClose }: Props) {
             <button
               className="pf-btn pf-btn-gold"
               onClick={goNext}
-              disabled={!canProceed()}
+              disabled={!!blocked}
+              aria-describedby={blocked ? 'level-up-blocked' : undefined}
             >
               Avanti →
             </button>

@@ -5,7 +5,8 @@ import { useAuthStore } from '../store/authStore';
 import { ThemeSwitcher } from '../components/ui/ThemeSwitcher';
 import { publishToLibrary, loadLibrary } from '../lib/firestoreSync';
 import { CustomClassList } from '../components/admin/CustomClassList';
-import type { FeatDefinition, SpellDefinition, SpellSchool } from '../types';
+import { FEAT_TYPE_LABELS, FEAT_TYPES, featTypeLabel } from '../data/featLabels';
+import type { FeatDefinition, FeatType, SpellDefinition, SpellSchool } from '../types';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -19,7 +20,6 @@ function triggerJsonDownload(data: object, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-const FEAT_TYPES = ['Combat', 'General', 'Metamagic', 'Item Creation', 'Teamwork'] as const;
 const SPELL_SCHOOLS: SpellSchool[] = [
   'Abjuration', 'Conjuration', 'Divination', 'Enchantment',
   'Evocation', 'Illusion', 'Necromancy', 'Transmutation', 'Universal',
@@ -82,14 +82,16 @@ function Textarea({ value, onChange, rows = 3 }: { value: string; onChange: (v: 
   );
 }
 
-function Select<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: readonly T[] }) {
+function Select<T extends string>({ value, onChange, options, labels }: {
+  value: T; onChange: (v: T) => void; options: readonly T[]; labels?: Partial<Record<T, string>>;
+}) {
   return (
     <select
       className="pf-input"
       value={value}
       onChange={e => onChange(e.target.value as T)}
     >
-      {options.map(o => <option key={o} value={o}>{o}</option>)}
+      {options.map(o => <option key={o} value={o}>{labels?.[o] ?? o}</option>)}
     </select>
   );
 }
@@ -117,7 +119,13 @@ function FeatEditor({ feat, isBase, onSave, onDelete, onReset, onPublish }: {
         <Input value={draft.name} onChange={v => set('name', v)} />
       </Field>
       <Field label="Tipo">
-        <Select value={draft.type} onChange={v => set('type', v)} options={FEAT_TYPES} />
+        <Select value={draft.type} onChange={v => set('type', v)} options={FEAT_TYPES} labels={FEAT_TYPE_LABELS} />
+      </Field>
+      <Field label="Sottotipo">
+        <Select<FeatType | ''>
+          value={draft.subtype ?? ''} onChange={v => set('subtype', v || undefined)}
+          options={['', ...FEAT_TYPES]} labels={{ '': 'Nessuno', ...FEAT_TYPE_LABELS }}
+        />
       </Field>
       <Field label="Prerequisiti">
         <Input value={draft.prerequisites ?? ''} onChange={v => set('prerequisites', v || undefined)} placeholder="es. FOR 13, BAB +1" />
@@ -329,7 +337,7 @@ function SharedLibrary({ extraFeatIds, extraSpellIds, onImportFeat, onImportSpel
                 <div key={feat.id} className="pf-panel px-4 py-3 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <span className="font-semibold text-sm" style={{ color: 'var(--theme-accent)' }}>{feat.name}</span>
-                    <span className="ml-2 text-xs px-1.5 py-0.5 rounded" style={{ background: 'var(--theme-bg)', color: 'var(--theme-text-muted)' }}>{feat.type}</span>
+                    <span className="ml-2 text-xs px-1.5 py-0.5 rounded" style={{ background: 'var(--theme-bg)', color: 'var(--theme-text-muted)' }}>{featTypeLabel(feat)}</span>
                     <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--theme-text-faint)' }}>{feat.benefit}</p>
                   </div>
                   {imported
@@ -581,7 +589,7 @@ export function AdminPanel() {
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-semibold text-sm" style={{ color: 'var(--theme-accent)' }}>{feat.name || <em style={{ color: 'var(--theme-text-faint)' }}>senza nome</em>}</span>
-                      <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'var(--theme-bg)', color: 'var(--theme-text-muted)' }}>{feat.type}</span>
+                      <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: 'var(--theme-bg)', color: 'var(--theme-text-muted)' }}>{featTypeLabel(feat)}</span>
                       {!isBase && <span className="text-xs px-1.5 rounded" style={{ background: 'rgba(200,164,67,0.15)', color: 'var(--theme-accent)' }}>custom</span>}
                       {isModified && <span className="text-xs px-1.5 rounded" style={{ background: 'rgba(96,165,250,0.15)', color: 'var(--theme-info)' }}>modificato</span>}
                     </div>

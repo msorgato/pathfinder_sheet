@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ActiveEffect, Character, FeatDefinition, EquipmentItem } from '../types';
 import { checkPrerequisites } from '../utils/prerequisiteChecker';
+import { evaluateFeat } from '../utils/featCatalog';
 import { permanentAbilityScores, computeSpellSlots } from '../utils/calculations';
 import { getClass } from '../data/classes';
 import { resolveSpellcasting } from '../utils/spellcasting';
@@ -59,5 +60,47 @@ describe('spell slots by progression', () => {
   });
   it('bonus spells come from the ability score', () => {
     expect(slots('wizard', 1, 18)).toEqual([3, 2 + 0]);
+  });
+});
+
+describe('unverifiable prerequisites', () => {
+  const dodge = { id: 'schivare', name: 'Schivare', prerequisites: 'Destrezza 13' } as unknown as FeatDefinition;
+  const check = (prerequisites: string, over: Partial<Character> = {}) =>
+    checkPrerequisites(feat(prerequisites), hero(over), [dodge]);
+
+  it('an unknown race is to be verified, not blocking', () => {
+    expect(check('Drow')).toEqual({ met: true, unmetTerms: [], unverifiedTerms: ['Drow'] });
+  });
+
+  it('a feat missing from the database is to be verified', () => {
+    expect(check('Talento Inesistente, Schivare')).toEqual({ met: false, unmetTerms: ['Schivare'], unverifiedTerms: ['Talento Inesistente'] });
+  });
+
+  it('one met alternative settles the clause', () => {
+    expect(check('Orco o Mezzorco', { race: 'half-orc' })).toEqual({ met: true, unmetTerms: [], unverifiedTerms: [] });
+  });
+
+  it('no met alternative and an unknown one is to be verified', () => {
+    expect(check('Orco o Mezzorco').unverifiedTerms).toEqual(['Orco o Mezzorco']);
+  });
+
+  it('a placeholder means no prerequisites', () => {
+    for (const text of ['-', '—', ' - ', '.']) {
+      expect(check(text), text).toEqual({ met: true, unmetTerms: [], unverifiedTerms: [] });
+    }
+  });
+});
+
+describe('mythic feats', () => {
+  const dodge = { id: 'schivare', name: 'Schivare', prerequisites: '' } as unknown as FeatDefinition;
+  const mythic = { id: 'm', name: 'Schivare (Mitico)', prerequisites: 'Schivare', benefit: '', type: 'Mythic' } as unknown as FeatDefinition;
+
+  it('always asks to verify the mythic character', () => {
+    expect(evaluateFeat(mythic, hero({ feats: ['schivare'] }), [dodge]))
+      .toMatchObject({ status: 'verify', unverifiedTerms: ['personaggio mitico'] });
+  });
+
+  it('is unavailable without its base feat', () => {
+    expect(evaluateFeat(mythic, hero(), [dodge])).toMatchObject({ status: 'unavailable', unmetTerms: ['Schivare'] });
   });
 });
