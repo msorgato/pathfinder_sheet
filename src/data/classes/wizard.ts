@@ -16,6 +16,11 @@ export const WIZARD: ClassDefinition = {
   id: 'wizard',
   name: 'Mago',
   description: 'Uno studioso dell\'arte arcana che apprende incantesimi da un libro di magie.',
+  category: 'base',
+  lore: {
+    intro: 'Oltre il velo del mondo si nascondono i segreti del potere assoluto. Le azioni di esseri oltre la mortalità, le leggende dei regni dove gli déi e gli spiriti abitano, il sapere di creazioni meravigliose e terribili, tali misteri sono un richiamo per chi ha l\'ambizione e l\'intelletto per elevarsi sulla gente comune per afferrare la vera Forza. Questa è la via del Mago. Questi sagaci incantatori cercano, raccolgono e scoprono Conoscenze esoteriche, attingendo alle arti occulte per creare meraviglie oltre le capacità dei semplici mortali. Mentre alcuni potrebbero scegliere uno specifico campo di studi magici e padroneggiarne i poteri, altri abbracciano la versatilità, godendo delle meraviglie illimitate di tutta la magia. In entrambi i casi, i maghi si dimostrano abili e potenti, capaci di annientare i loro nemici, potenziare gli alleati e plasmare il mondo ai loro desideri.',
+    role: 'Mentre i maghi generici potrebbero studiare per prepararsi a qualsiasi tipo di pericolo, i maghi specialisti ricercano la scuola di magia che li rende particolarmente abili all\'interno di un campo peculiare. Tuttavia, a prescindere dalla specializzazione, tutti i maghi sono maestri dell\'impossibile e possono aiutare i loro alleati nel superare qualsiasi genere di sfida.',
+  },
   hitDie: 6,
   bab: 'half',
   saves: { fort: 'poor', ref: 'poor', will: 'good' },

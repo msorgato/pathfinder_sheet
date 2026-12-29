@@ -1,0 +1,56 @@
+import type { ClassDefinition, ClassOption } from '../../types';
+import { ORDERS } from './orders';
+
+export const MOUNTS: ClassOption[] = [
+  { name: 'Cammello', description: 'Cavalcatura per un cavaliere di taglia Media.' },
+  { name: 'Cavallo', description: 'Cavalcatura per un cavaliere di taglia Media.' },
+  { name: 'Pony', description: 'Cavalcatura per un cavaliere di taglia Piccola.' },
+  { name: 'Lupo', description: 'Cavalcatura per un cavaliere di taglia Piccola.' },
+  { name: 'Cinghiale', description: 'Cavalcatura per un cavaliere di taglia Piccola, dal 4° livello.' },
+  { name: 'Cane', description: 'Cavalcatura per un cavaliere di taglia Piccola, dal 4° livello.' },
+];
+
+export const CAVALIER: ClassDefinition = {
+  id: 'cavalier',
+  name: 'Cavaliere',
+  description: 'Un combattente votato a un ordine, specializzato nel combattere in sella e nello sfidare i nemici.',
+  category: 'advanced',
+  lore: {
+    intro: 'Mentre molti combattenti si sforzano di perfezionare la loro arte, trascorrendo tutto il loro tempo ad affinare il loro addestramento con le armi da guerra, altri compiono pari sforzi nel dedicarsi ad una causa. Questi combattenti, noti come cavalieri, giurano fedeltà ad un fine, mettendolo al di sopra di ogni altra cosa. I cavalieri sono specializzati nel combattere in sella e spesso effettuano cariche attraverso il campo di battaglia, portando il simbolo del loro ordine su un lungo stendardo. Il vero potere del cavaliere viene dalla determinazione dei suoi ideali, dai giuramenti pronunciati e dalle sfide che affronta.',
+    role: 'I cavalieri tendono ad organizzare le forze sul campo di battaglia, usando le loro capacità e sfide per controllare l\'andamento del combattimento. Fuori dalla battaglia, i cavalieri portano avanti la loro causa attraverso la diplomazia e, se serve, il sotterfugio. Il cavaliere non è estraneo agli intrighi di corte e può far fronte anche alle situazioni sociali più delicate.',
+  },
+  hitDie: 10,
+  bab: 'full',
+  saves: { fort: 'good', ref: 'poor', will: 'poor' },
+  skillsPerLevel: 4,
+  classSkills: ['bluff', 'climb', 'craft_alchemy', 'craft_armor', 'craft_weapons', 'diplomacy', 'handle_animal', 'intimidate', 'profession', 'ride', 'sense_motive', 'swim'],
+  armorProficiencies: ['light', 'medium', 'heavy', 'shield'],
+  weaponProficiencies: { groups: ['simple', 'martial'], weapons: [] },
+  features: [
+    { level: 1, name: 'Cavalcatura', description: "Ottiene un destriero fedele, che funziona come il compagno animale di un druido del suo livello; in sella non subisce penalità di armatura a Cavalcare.", type: 'Ex', choiceType: 'class_list', options: MOUNTS, choices: MOUNTS.map(o => o.name) },
+    { level: 1, name: 'Ordine', description: "Entra in un ordine, che concede bonus alla sfida, abilità di classe e capacità speciali e impone degli editti.", type: 'Ex', choiceType: 'class_list', options: ORDERS, choices: ORDERS.map(o => o.name) },
+    { level: 1, name: 'Sfida (1/giorno)', description: "Come azione veloce sfida un nemico in vista: danni extra in mischia pari al livello, -2 alla CA contro gli altri. L'ordine aggiunge un ulteriore effetto.", type: 'Ex' },
+    { level: 1, name: 'Tattico', description: "Ottiene un talento di squadra bonus e come azione standard lo concede agli alleati entro 9 metri per 3 round + 1 ogni due livelli. 1/giorno, più 1 al 5° livello e ogni 5 successivi.", type: 'Ex' },
+    { level: 2, name: "Capacità dell'Ordine (1)", description: "Ottiene la capacità di 2° livello del proprio ordine.", type: 'Ex' },
+    { level: 3, name: 'Carica del Cavaliere', description: "In carica in sella ha +4 al tiro per colpire in mischia invece di +2 e non subisce penalità alla CA.", type: 'Ex' },
+    { level: 4, name: 'Addestratore Esperto', description: "Aggiunge metà livello ad Addestrare Animali sulle cavalcature e può addestrarle molto più rapidamente.", type: 'Ex' },
+    { level: 4, name: 'Sfida (2/giorno)', description: "Può sfidare due volte al giorno.", type: 'Ex' },
+    { level: 5, name: 'Stendardo', description: "Gli alleati entro 18 metri che vedono lo stendardo hanno +2 morale ai TS contro paura e +1 a colpire in carica; i bonus aumentano di 1 al 10° livello e ogni 5 successivi.", type: 'Ex' },
+    { level: 6, name: 'Talento Bonus (1)', description: "Ottiene un talento di combattimento bonus, di cui soddisfi i prerequisiti.", choiceType: 'combat_feat' },
+    { level: 7, name: 'Sfida (3/giorno)', description: "Può sfidare tre volte al giorno.", type: 'Ex' },
+    { level: 8, name: "Capacità dell'Ordine (2)", description: "Ottiene la capacità di 8° livello del proprio ordine.", type: 'Ex' },
+    { level: 9, name: 'Tattico Superiore', description: "Ottiene un altro talento di squadra bonus, concedibile con Tattico, che diventa un'azione veloce.", type: 'Ex' },
+    { level: 10, name: 'Sfida (4/giorno)', description: "Può sfidare quattro volte al giorno.", type: 'Ex' },
+    { level: 11, name: 'Carica Possente', description: "In carica in sella raddoppia l'intervallo di minaccia e, se colpisce, può disarmare, sbilanciare, spezzare o spingere gratuitamente.", type: 'Ex' },
+    { level: 12, name: 'Sfida Impegnativa', description: "Il bersaglio della sfida, se nell'area minacciata, subisce -2 alla CA contro gli attacchi altrui.", type: 'Ex' },
+    { level: 12, name: 'Talento Bonus (2)', description: "Ottiene un talento di combattimento bonus, di cui soddisfi i prerequisiti.", choiceType: 'combat_feat' },
+    { level: 13, name: 'Sfida (5/giorno)', description: "Può sfidare cinque volte al giorno.", type: 'Ex' },
+    { level: 14, name: 'Stendardo Superiore', description: "Gli alleati entro 18 metri hanno +2 morale ai TS contro charme e compulsione; sventolando lo stendardo concede un TS addizionale contro incantesimi ed effetti.", type: 'Ex' },
+    { level: 15, name: "Capacità dell'Ordine (3)", description: "Ottiene la capacità di 15° livello del proprio ordine.", type: 'Ex' },
+    { level: 16, name: 'Sfida (6/giorno)', description: "Può sfidare sei volte al giorno.", type: 'Ex' },
+    { level: 17, name: 'Maestro Tattico', description: "Ottiene un altro talento di squadra bonus; con Tattico concede due talenti di squadra qualsiasi che conosce.", type: 'Ex' },
+    { level: 18, name: 'Talento Bonus (3)', description: "Ottiene un talento di combattimento bonus, di cui soddisfi i prerequisiti.", choiceType: 'combat_feat' },
+    { level: 19, name: 'Sfida (7/giorno)', description: "Può sfidare sette volte al giorno.", type: 'Ex' },
+    { level: 20, name: 'Carica Suprema', description: "In carica in sella raddoppia i danni (li triplica con la lancia da cavaliere); un critico confermato stordisce per 1d4 round (TS Volontà, CD 10 + BAB: barcollante).", type: 'Ex' },
+  ],
+};

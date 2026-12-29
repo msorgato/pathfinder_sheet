@@ -4,6 +4,11 @@ export const FIGHTER: ClassDefinition = {
   id: 'fighter',
   name: 'Guerriero',
   description: 'Un esperto combattente che padroneggia una vasta gamma di armi e tecniche di battaglia.',
+  category: 'base',
+  lore: {
+    intro: 'Alcuni imbracciano le armi per gloria, ricchezza o vendetta. Altri combattono per dare prova di sé, proteggere gli altri o perché sanno fare solo quello. Altri ancora imparano le arti della guerra per temprare i loro corpi nella battaglia e dimostrare il loro coraggio nella forgia della guerra. Signori del campo di battaglia, i guerrieri sono individui di ogni genere, addestrati all\'uso di molte armi o di una sola, allenati ad indossare sempre l\'armatura, esperti delle tecniche di combattimento più esotiche e delle strategie militari, tutto per diventare armi viventi. Più che semplici combattenti, i guerrieri sono specialisti della battaglia che rivelano la letalità delle loro armi, trasformando semplici pezzi di metallo in armi capaci di soggiogare regni, trucidare mostri e sollevare i cuori degli eserciti. Soldati, cavalieri, cacciatori e artisti della guerra, i guerrieri sono campioni senza pari e guai a chi osa sfidarli.',
+    role: 'I guerrieri eccellono nel combattimento, sconfiggendo i nemici, dominando la sorte di una battaglia e sopravvivendo a tali attacchi essi stessi. Le armi e le tecniche specifiche che padroneggiano permettono loro di usare una grande varietà di tattiche, e pochi possono eguagliare i guerrieri per il valore in battaglia.',
+  },
   hitDie: 10,
   bab: 'full',
   saves: { fort: 'good', ref: 'poor', will: 'poor' },

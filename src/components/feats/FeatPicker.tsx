@@ -3,6 +3,7 @@ import type { Character, FeatDefinition, FeatType } from '../../types';
 import { FEAT_TYPE_LABELS } from '../../data/featLabels';
 import { PLACEHOLDER } from '../../utils/prerequisiteChecker';
 import { checkSelection, evaluateFeats, groupFeats, sectionType, type EvaluatedFeat } from '../../utils/featCatalog';
+import { ownedFeats } from '../../utils/domains';
 
 const PAGE = 50;
 
@@ -30,7 +31,7 @@ export function FeatPicker({ feats, allFeats, char, selected, max, onChange, rep
   const search = useDeferredValue(query).trim();
 
   const evaluated = useMemo(() => {
-    const offered = feats.filter(f => f.repeatable || !char.feats.includes(f.id));
+    const offered = feats.filter(f => f.repeatable || !ownedFeats(char).includes(f.id));
     // When the choice replaces the current one, a candidate cannot rely on it
     const counted = replaceWhenFull ? char : { ...char, feats: [...char.feats, ...selected] };
     return evaluateFeats(offered, counted, allFeats);

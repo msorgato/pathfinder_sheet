@@ -1,5 +1,5 @@
 import type { SpellcastingType, SpellProgression, SpellSlotTable, SpellsKnownTable } from '../types';
-import { BARD_KNOWN, BARD_SLOTS, PALADIN_SLOTS, SORCERER_KNOWN, SORCERER_SLOTS, WIZARD_SLOTS } from './spellSlots';
+import { BARD_KNOWN, BARD_SLOTS, MAGUS_SLOTS, PALADIN_SLOTS, SORCERER_KNOWN, SORCERER_SLOTS, WIZARD_SLOTS } from './spellSlots';
 
 export interface ProgressionTable {
   slots: SpellSlotTable;
@@ -21,7 +21,7 @@ export const PROGRESSION_TABLES: Record<SpellProgression, Partial<Record<Spellca
     spontaneous: { slots: byLevel(SORCERER_SLOTS), spellsKnown: byLevel(SORCERER_KNOWN), maxSpellLevel: 9 },
   },
   medium: {
-    prepared: { slots: byLevel(BARD_SLOTS), maxSpellLevel: 6 },
+    prepared: { slots: byLevel(MAGUS_SLOTS), maxSpellLevel: 6 },
     spontaneous: { slots: byLevel(BARD_SLOTS), spellsKnown: byLevel(BARD_KNOWN), maxSpellLevel: 6 },
   },
   reduced: {

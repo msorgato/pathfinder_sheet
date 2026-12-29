@@ -8,6 +8,8 @@ import { activeItems } from './activeItems';
 import { armorAbilityModifiers, displayName, effectiveArmor, effectiveWeapon } from './itemEnhancements';
 import type { EffectiveArmor } from './itemEnhancements';
 import type { ExtraDice } from '../data/itemAbilities';
+import { characterClassSkills } from './domains';
+import { resolveSpellcasting } from './spellcasting';
 import { computeProficiencies, isProficientArmor, isProficientWeapon, type ProficiencySet } from './proficiencies';
 import { ABILITY_SHORT } from '../data/modifierLabels';
 import {
@@ -93,6 +95,8 @@ export interface DerivedStats {
   armorCheckPenalty: number;
   /** Arcane spell failure chance (%) of the worn armor and shield. */
   arcaneSpellFailure: number;
+  /** The part of it that hits the arcane classes of the character, given what they can wear. */
+  spellFailureRisk: number;
   proficiencies: ProficiencySet;
   /** Resolves a weapon attack (linked item, proficiency, two-handed damage). */
   weaponAttack: (attack: WeaponAttack) => ResolvedAttack;
@@ -143,6 +147,26 @@ function makeStat(base: number, structural: StatEntry[], mods: SourcedModifier[]
 }
 
 const sumStack = (mods: SourcedModifier[]) => stack(mods).applied.reduce((s, e) => s + e.value, 0);
+
+const WEIGHT = { light: 1, medium: 2, heavy: 3 };
+
+/** The highest failure chance among the arcane classes: armor and shields a class allows do not count. */
+function arcaneFailureRisk(classes: Character['classes'], worn: WornArmor[]): number {
+  return Math.max(0, ...classes.map(e => {
+    const cls = getClass(e.classId);
+    const casting = resolveSpellcasting(cls);
+    if (casting?.school !== 'arcane') return 0;
+    // A custom class wears what the class of its list does
+    const base = cls && isBuiltinClass(cls) ? cls : getClass(casting.sourceList ?? '');
+    const rules = base && isBuiltinClass(base) ? base.spellcasting : undefined;
+    if (rules?.ignoresArcaneFailure) return 0;
+    const allowances = rules?.armorAllowance?.filter(a => a.fromLevel <= e.level) ?? [];
+    const allowed = ({ armor }: WornArmor) => allowances.some(a => (armor.category === 'shield'
+      ? a.shield
+      : armor.category !== 'tower' && WEIGHT[armor.category] <= WEIGHT[a.armor]));
+    return worn.reduce((sum, w) => sum + (allowed(w) ? 0 : Math.max(0, w.armor.arcaneFailure)), 0);
+  }));
+}
 
 // ── Sources ──────────────────────────────────────────────────────────────────
 
@@ -272,7 +296,7 @@ export function deriveStats(char: Character): DerivedStats {
   });
 
   const lossDex = losesDexToAC(char);
-  const bab = totalBAB(char.classes);
+  const bab = totalBAB(char.classes, char.classFeatureChoices);
   const totalLevel = char.classes.reduce((s, e) => s + e.level, 0);
 
   // Saves
@@ -348,7 +372,7 @@ export function deriveStats(char: Character): DerivedStats {
   }
 
   // Skills
-  const classSkills = new Set(char.classes.flatMap(e => getClass(e.classId)?.classSkills ?? []));
+  const classSkills = characterClassSkills(char);
   const skills: Record<string, Stat> = {};
   for (const skill of SKILLS) {
     const data = char.skills.find(s => s.skillId === skill.id);
@@ -393,10 +417,9 @@ export function deriveStats(char: Character): DerivedStats {
   // Armor: check penalty, arcane failure, restrictions
   const armorCheckPenalty = worn.reduce((sum, w) => sum + Math.min(0, w.armor.checkPenalty), 0);
   const arcaneSpellFailure = worn.reduce((sum, w) => sum + Math.max(0, w.armor.arcaneFailure), 0);
-  const classDefs = char.classes.map(e => getClass(e.classId)).filter(c => !!c);
-  const arcane = classDefs.some(c => isBuiltinClass(c) && c.spellcasting?.school === 'arcane');
-  if (arcane && arcaneSpellFailure > 0) {
-    warnings.push(`Fallimento incantesimi arcani ${arcaneSpellFailure}% (incantesimi con componenti somatiche).`);
+  const spellFailureRisk = arcaneFailureRisk(char.classes, worn);
+  if (spellFailureRisk > 0) {
+    warnings.push(`Fallimento incantesimi arcani ${spellFailureRisk}% (incantesimi con componenti somatiche).`);
   }
   for (const w of worn) {
     if (!w.proficient) {
@@ -467,6 +490,6 @@ export function deriveStats(char: Character): DerivedStats {
     rawScores, scores, mods, abilityDamage, abilityDrain, abilityStats, bab, saves,
     attack, attackMods, damageMods, ac, touch, flatFooted, cmb, cmd, initiative,
     skills, abilityChecks, maxHp, negativeLevels, losesDexToAC: lossDex, attackNotes, warnings,
-    speed, armorCheckPenalty, arcaneSpellFailure, proficiencies, weaponAttack,
+    speed, armorCheckPenalty, arcaneSpellFailure, spellFailureRisk, proficiencies, weaponAttack,
   };
 }

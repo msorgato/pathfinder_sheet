@@ -450,10 +450,13 @@ interface Overrides {
   alias?: Record<string, string>;
   /** ids to drop. */
   exclude?: string[];
+  /** Entries the wiki tables do not give, appended when their id is missing. */
+  add?: ItemDefinition[];
 }
 
 function applyOverrides(items: ItemDefinition[], ov: Overrides): ItemDefinition[] {
-  return items
+  const added = (ov.add ?? []).filter(a => !items.some(i => i.id === a.id));
+  return [...items, ...added]
     .map(it => ({ ...it, id: ov.alias?.[it.id] ?? it.id }))
     .filter(it => !ov.exclude?.includes(it.id))
     .map(it => {

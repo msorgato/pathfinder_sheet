@@ -1,5 +1,6 @@
 import type { Character, FeatDefinition, FeatType } from '../types';
 import { checkPrerequisites } from './prerequisiteChecker';
+import { ownedFeats } from './domains';
 
 /** Order of the sections in the feat picker. */
 export const FEAT_SECTION_ORDER: FeatType[] = [
@@ -95,7 +96,7 @@ export function checkSelection(selected: string[], char: Character, allFeats: Fe
   return selected.map((id, i) => {
     const feat = allFeats.find(f => f.id === id);
     if (!feat) return null;
-    const owned = [...char.feats, ...selected.filter((_, j) => j !== i)];
+    const owned = [...ownedFeats(char), ...selected.filter((_, j) => j !== i)];
     if (!feat.repeatable && owned.includes(id)) return 'Già scelto';
     const { met, unmetTerms } = checkPrerequisites(feat, { ...char, feats: owned }, allFeats);
     return met ? null : `Manca: ${unmetTerms.join(', ')}`;

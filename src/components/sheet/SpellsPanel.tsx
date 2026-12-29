@@ -9,6 +9,9 @@ import type { Character } from '../../types';
 import { useCharacterStore } from '../../store/characterStore';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { ConcentrationModal } from './ConcentrationModal';
+import { DomainSlot } from './DomainSlot';
+import { chosenDomains } from '../../utils/domains';
+import { grantedSpells } from '../../utils/classOptions';
 import type { RollRequest } from './DiceRoller';
 
 const SCHOOL_COLORS: Record<string, string> = {
@@ -68,19 +71,31 @@ export function SpellsPanel({ char, onQuickRoll }: Props) {
   const isSpontaneous = spellcasting.type === 'spontaneous';
   const isSpellbook = !!spellcasting.usesSpellbook;
 
-  const preparedForClass = char.preparedSpells.filter(ps => ps.classId === currentClassId);
+  const allPrepared = char.preparedSpells.filter(ps => ps.classId === currentClassId);
+  const preparedForClass = allPrepared.filter(ps => !ps.domain);
+  const domains = currentClassId === 'cleric' ? chosenDomains(char) : [];
+  const domainOptions = (level: number) => domains.flatMap(({ domain }) =>
+    (domain && domain.spells[level - 1] ? [{ ...domain.spells[level - 1], domain: domain.name }] : []));
   const usedAtLevel = (lv: number) => (char.spellSlots ?? []).find(ss => ss.classId === currentClassId && ss.spellLevel === lv)?.used ?? 0;
   const totalSlotsAtLevel = (lv: number) => slots.find(s => s.level === lv)?.total ?? 0;
 
-  const knownForClass = char.knownSpells.filter(ks => ks.classId === currentClassId);
+  const ownKnown = char.knownSpells.filter(ks => ks.classId === currentClassId);
+  // Those given by a choice come on top, and cannot be removed
+  const granted = grantedSpells(char, currentClassId).filter(g => !ownKnown.some(ks => ks.spellId === g.spellId));
+  const grantedIds = new Set(granted.map(g => g.spellId));
+  const knownForClass = [...ownKnown, ...granted];
+  /** Levels with prepared spells but no slots (e.g. prepared before a table correction): shown, not usable. */
+  const slotlessLevels = [...new Set(preparedForClass.map(ps => ps.spellLevel))]
+    .filter(lv => !slots.some(s => s.level === lv))
+    .sort((a, b) => a - b);
 
   const ABIL_LABEL: Record<string, string> = { int: 'INT', wis: 'SAG', cha: 'CAR' };
 
   return (
     <div className="space-y-4">
-      {derived.arcaneSpellFailure > 0 && casterClasses.some(e => resolveSpellcasting(getClass(e.classId))?.school === 'arcane') && (
+      {derived.spellFailureRisk > 0 && (
         <div className="status-warning" role="alert" style={{ margin: 0 }}>
-          ⚠ Fallimento incantesimi arcani {derived.arcaneSpellFailure}% per armatura e scudo (incantesimi con componenti somatiche).
+          ⚠ Fallimento incantesimi arcani {derived.spellFailureRisk}% per armatura e scudo (incantesimi con componenti somatiche).
         </div>
       )}
       {/* Class selector */}
@@ -237,6 +252,13 @@ export function SpellsPanel({ char, onQuickRoll }: Props) {
                     })}
                   </div>
                 )}
+                {!isCantrip && (
+                  <DomainSlot
+                    charId={char.id} classId={currentClassId} spellLevel={s.level}
+                    options={domainOptions(s.level)}
+                    prepared={allPrepared.find(ps => ps.domain && ps.spellLevel === s.level)}
+                  />
+                )}
                 {/* Prepared / known spells at this level */}
                 {preparedForClass.filter(ps => ps.spellLevel === s.level).map(ps => {
                   const spell = getSpell(ps.spellId);
@@ -267,6 +289,19 @@ export function SpellsPanel({ char, onQuickRoll }: Props) {
               </div>
             );
           })}
+          {slotlessLevels.map(lv => (
+            <div key={lv} className="pf-panel spell-slotless p-3">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-semibold text-sm">{lv}° Livello</span>
+                <span className="text-xs">nessuno slot</span>
+              </div>
+              {preparedForClass.filter(ps => ps.spellLevel === lv).map(ps => (
+                <div key={`${ps.slot}-${ps.spellId}`} className="mt-1 text-xs px-2 py-1">
+                  {getSpell(ps.spellId)?.name ?? ps.spellId}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       )}
 
@@ -315,6 +350,7 @@ export function SpellsPanel({ char, onQuickRoll }: Props) {
                   >
                     Prepara
                   </button>
+                  {grantedIds.has(ks.spellId) ? <span className="class-option-note">concesso</span> : (
                   <button
                     className="text-xs pf-btn pf-btn-ghost px-2 py-0.5"
                     style={{ color: 'var(--theme-text-faint)' }}
@@ -323,6 +359,7 @@ export function SpellsPanel({ char, onQuickRoll }: Props) {
                   >
                     ✕
                   </button>
+                  )}
                 </div>
               </div>
             );
@@ -424,10 +461,12 @@ export function SpellsPanel({ char, onQuickRoll }: Props) {
                   <div className="text-xs" style={{ color: 'var(--theme-text-neutral)' }}>{spell.castingTime} · {spell.range}</div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>{spell.description}</div>
                 </div>
+                {grantedIds.has(ks.spellId) ? <span className="ml-auto class-option-note shrink-0">concesso</span> : (
                 <button
                   className="ml-auto text-xs pf-btn pf-btn-ghost px-2 py-0.5 shrink-0"
                   onClick={() => removeKnownSpell(char.id, ks.spellId, currentClassId)}
                 >✕</button>
+                )}
               </div>
             );
           })}

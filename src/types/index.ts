@@ -24,6 +24,81 @@ export interface ClassFeature {
   type?: 'Ex' | 'Su' | 'Sp';
   choices?: string[];
   choiceType?: 'combat_feat' | 'class_list';
+  /** Choices made together from the same options (e.g. the two domains), shown as one. */
+  group?: ClassChoiceGroup;
+  /** Asked in the separate step «Scelte di classe», with the deity. */
+  step?: 'classChoices';
+  /** Options with their explanation and effects; `choices` then repeats their names. */
+  options?: ClassOption[];
+  /** The feature whose choice decides which of `optionsBy` are offered. */
+  optionsFrom?: string;
+  optionsBy?: Record<string, ClassOption[]>;
+}
+
+export interface ClassOption {
+  name: string;
+  description: string;
+  /** Can be picked again at a later level. */
+  repeatable?: boolean;
+  /** Lowest class level at which it is offered. */
+  minLevel?: number;
+  /** Replaces the BAB progression of the class. */
+  bab?: BabProgression;
+  /** Skill ids that become class skills. */
+  classSkills?: string[];
+  /** Spells known for free from a class level on. */
+  grantedSpells?: { id: string; classLevel: number; spellLevel: number }[];
+}
+
+/** Armor a class can wear while casting without arcane spell failure. */
+export interface ArmorAllowance {
+  fromLevel: number;
+  armor: 'light' | 'medium' | 'heavy';
+  shield: boolean;
+}
+
+export interface SpellbookRules {
+  /** Spells of 1st level at creation, to which the Intelligence modifier is added. */
+  startingFirstLevel: number;
+  perLevelUp: number;
+  /** All the cantrips of the list are in the book from the start. */
+  cantrips: boolean;
+}
+
+export interface DomainPower {
+  name: string;
+  type: 'Ex' | 'Su' | 'Sp';
+  /** Cleric level at which it is gained. */
+  level: number;
+  description: string;
+}
+
+export interface Domain {
+  name: string;
+  intro: string;
+  powers: DomainPower[];
+  /** Spell levels 1 to 9, in order; no id when the catalogue does not have the spell. */
+  spells: { name: string; id?: string }[];
+  classSkills?: string[];
+  bonusFeats?: { featId: string; level: number }[];
+}
+
+export interface Deity {
+  id: string;
+  name: string;
+  pantheon: 'golarion' | 'osirion';
+  alignment: Alignment;
+  domains: string[];
+  favoredWeapon: string;
+  favoredWeaponId?: string;
+}
+
+export interface ClassChoiceGroup {
+  name: string;
+  description: string;
+  /** Word for one and for several of the options. */
+  one: string;
+  many: string;
 }
 
 export interface ClassFeatureChoice {
@@ -39,10 +114,23 @@ export interface SpellsKnownTable {
   [classLevel: number]: number[]; // index = spell level 0-9
 }
 
+/** Family of a built-in class, as in the reference wiki. */
+export type ClassCategory = 'base' | 'advanced' | 'alternative' | 'hybrid' | 'occult' | 'unchained';
+
+/** Introduction of a class for who has to choose one; paragraphs are separated by a blank line. */
+export interface ClassLore {
+  intro: string;
+  /** Role in the adventuring party. */
+  role?: string;
+}
+
 export interface ClassDefinition {
   id: string;
   name: string;
+  /** One sentence; the full introduction is in `lore`. */
   description: string;
+  category: ClassCategory;
+  lore?: ClassLore;
   hitDie: number;
   bab: BabProgression;
   saves: { fort: SaveProgression; ref: SaveProgression; will: SaveProgression };
@@ -60,7 +148,15 @@ export interface ClassDefinition {
     maxSpellLevel: number;
     bonusSpellsFromAbility: boolean;
     usesSpellbook?: boolean;
+    /** Book or formulary; the wizard's rules when absent. */
+    spellbook?: SpellbookRules;
+    /** Absent: any armor or shield brings its arcane spell failure. */
+    armorAllowance?: ArmorAllowance[];
+    /** Never subject to arcane spell failure (the alchemist's extracts). */
+    ignoresArcaneFailure?: boolean;
   };
+  /** Classes a character cannot have together with this one. */
+  incompatibleWith?: string[];
   armorProficiencies: ArmorProficiency[];
   weaponProficiencies: WeaponProficiencies;
 }
@@ -179,6 +275,8 @@ export interface PreparedSpell {
   classId: string;
   spellLevel: number;
   slot: number;
+  /** Prepared in the domain slot of its level. */
+  domain?: boolean;
   metamagic?: string[];
   used: boolean;
 }

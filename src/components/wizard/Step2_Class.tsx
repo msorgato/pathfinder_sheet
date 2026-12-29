@@ -2,26 +2,26 @@ import { useState } from 'react';
 import { CLASSES, isBuiltinClass } from '../../data/classes';
 import { useDataStore } from '../../store/dataStore';
 import { WizardLayout } from './WizardLayout';
+import { ClassPicker } from '../classes/ClassPicker';
+import { ClassDescription } from '../classes/ClassDescription';
+import { ClassFeatureOptions } from '../classes/ClassFeatureOptions';
+import { classChoiceFeatures } from '../../utils/characterDraft';
+import { choiceSlots, collapseGroups, missingChoice } from '../../utils/classChoices';
+import type { ClassFeature } from '../../types';
+import { babLabel } from '../../utils/classCatalog';
 import { proficiencySummary } from '../../utils/proficiencies';
 
 interface Props {
   selectedClassId: string;
-  onSelect: (classId: string) => void;
+  classChoices: Record<string, string>;
+  onSelect: (classId: string, classChoices: Record<string, string>) => void;
   onNext: () => void;
   onBack: () => void;
 }
 
-const BAB_LABEL: Record<string, string> = {
-  full: 'Pieno', 'three-quarters': '¾', half: '½',
-};
-
-function babLabel(bab: unknown): string {
-  if (Array.isArray(bab)) return 'Pers.';
-  return BAB_LABEL[bab as string] ?? '?';
-}
-
-export function Step2_Class({ selectedClassId, onSelect, onNext, onBack }: Props) {
+export function Step2_Class({ selectedClassId, classChoices, onSelect, onNext, onBack }: Props) {
   const [classId, setClassId] = useState(selectedClassId);
+  const [choices, setChoices] = useState(classChoices);
   const publishedCustomClasses = useDataStore(s => s.publishedCustomClasses);
   const allClasses = [...CLASSES, ...publishedCustomClasses];
   const cls = allClasses.find(c => c.id === classId);
@@ -29,45 +29,30 @@ export function Step2_Class({ selectedClassId, onSelect, onNext, onBack }: Props
   const profs = cls ? proficiencySummary(cls, id => items.find(i => i.id === id)?.name ?? id) : null;
 
   const handleCommit = () => {
-    onSelect(classId);
+    onSelect(classId, choices);
     onNext();
   };
+
+  // Those of the step «Scelte di classe» are asked there
+  const choiceFeatures = classChoiceFeatures(classId).filter(f => f.step !== 'classChoices');
+  const blockReason = !classId ? 'Scegli una classe.' : missingChoice(choiceFeatures, choices);
 
   return (
     <WizardLayout
       step={2} totalSteps={7}
       title="Scegli la tua Classe"
       onBack={onBack} onNext={handleCommit}
-      blockReason={classId ? null : 'Scegli una classe.'}
+      blockReason={blockReason}
     >
-      <div className="grid grid-cols-2 gap-2 mb-5">
-        {allClasses.map(c => (
-          <button
-            key={c.id}
-            onClick={() => setClassId(c.id)}
-            className="pf-panel p-3 text-left transition-all"
-            style={{
-              borderColor: classId === c.id ? 'var(--theme-accent)' : 'var(--theme-border)',
-              boxShadow: classId === c.id ? '0 0 8px rgba(200,164,67,0.25)' : 'none',
-            }}
-          >
-            <div className="font-bold" style={{ fontSize: 15, color: 'var(--theme-accent)' }}>{c.name}</div>
-            <div className="mt-1 flex gap-2" style={{ fontSize: 13, color: 'var(--theme-text-neutral)' }}>
-              <span>d{c.hitDie}</span>
-              <span>BAB {babLabel(c.bab)}</span>
-              {isBuiltinClass(c)
-                ? c.spellcasting && <span style={{ color: '#9b7fd4' }}>✨</span>
-                : c.spellcasting?.enabled && <span style={{ color: '#9b7fd4' }}>✨</span>}
-            </div>
-          </button>
-        ))}
+      <div className="mb-5">
+        <ClassPicker classes={allClasses} selectedId={classId} onSelect={setClassId} />
       </div>
 
       {cls && (
         <div className="pf-panel p-5 space-y-4">
           <div>
             <h2 className="text-lg font-bold" style={{ color: 'var(--theme-accent)' }}>{cls.name}</h2>
-            <p className="text-sm mt-1" style={{ color: 'var(--theme-text-muted)' }}>{cls.description}</p>
+            <ClassDescription cls={cls} />
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center text-sm">
@@ -127,7 +112,7 @@ export function Step2_Class({ selectedClassId, onSelect, onNext, onBack }: Props
               Capacità al 1° livello
             </div>
             <div className="space-y-1">
-              {cls.features.filter(f => f.level === 1).map((f, i) => (
+              {collapseGroups(cls.features.filter(f => f.level === 1) as ClassFeature[]).map((f, i) => (
                 <div key={f.name + i} className="text-sm">
                   <span className="font-semibold" style={{ color: 'var(--theme-accent)' }}>{f.name}</span>
                   {f.type && <span className="ml-1 text-xs px-1 rounded" style={{ background: 'var(--theme-bg-panel)', color: 'var(--theme-text-neutral)' }}>{f.type}</span>}
@@ -136,6 +121,19 @@ export function Step2_Class({ selectedClassId, onSelect, onNext, onBack }: Props
               ))}
             </div>
           </div>
+
+          {choiceSlots(choiceFeatures).map(slots => (
+            <div key={slots[0].name}>
+              <p className="font-semibold mb-2" style={{ color: 'var(--theme-accent)' }}>
+                {slots[0].group ? `${slots[0].group.name}: scegline ${slots.length}` : `Scegli: ${slots[0].name}`}
+              </p>
+              <ClassFeatureOptions
+                slots={slots}
+                choices={choices}
+                onChoose={(name, option) => setChoices(prev => ({ ...prev, [name]: option }))}
+              />
+            </div>
+          ))}
 
           <div className="text-xs" style={{ color: 'var(--theme-text-faint)' }}>
             <strong>Competenze armature:</strong> {profs?.armor} ·{' '}

@@ -2,7 +2,7 @@ import type {
   ArmorCategory, ArmorProficiency, ArmorStats, Character, ClassDefinition, CustomClassDefinition, EquipmentItem,
   WeaponProficiencies,
 } from '../types';
-import { getClass } from '../data/classes';
+import { isBuiltinClass, getClass } from '../data/classes';
 import { getRace } from '../data/races';
 
 /** Proficiencies with the sources that grant them (for display). */
@@ -122,6 +122,11 @@ export function computeProficiencies(char: Character): ProficiencySet {
     if (!cls) continue;
     const { armor, weapons } = classProficiencies(cls);
     armor.forEach(a => add(set.armor, a, cls.name));
+    // Armor learnt at later levels to cast in it (the magus)
+    if (isBuiltinClass(cls)) {
+      cls.spellcasting?.armorAllowance?.filter(a => a.fromLevel > 1 && a.fromLevel <= entry.level)
+        .forEach(a => add(set.armor, a.armor, cls.name));
+    }
     weapons.groups.forEach(g => add(set.groups, g, cls.name));
     weapons.weapons.forEach(w => add(set.weapons, w, cls.name));
     if (weapons.deityWeapon) set.grantsDeityWeapon = true;

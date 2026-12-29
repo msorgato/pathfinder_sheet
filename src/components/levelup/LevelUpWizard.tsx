@@ -1,5 +1,12 @@
 import { useState } from 'react';
 import { CLASSES } from '../../data/classes';
+import { ClassPicker } from '../classes/ClassPicker';
+import { ClassDescription } from '../classes/ClassDescription';
+import { DeityDomainChoices } from '../classes/DeityDomainChoices';
+import { chosenDomains, findDeity, getDomain, isDomainFeature } from '../../utils/domains';
+import { ClassFeatureOptions } from '../classes/ClassFeatureOptions';
+import { choiceSlots, collapseGroups, missingChoice } from '../../utils/classChoices';
+import { choicesByFeature, chosenOptions, incompatibility, takenOptions } from '../../utils/classOptions';
 import { useDataStore } from '../../store/dataStore';
 import { SKILLS } from '../../data/skills';
 import { useMergedFeats, useMergedSpells } from '../../store/dataStore';
@@ -40,7 +47,7 @@ export function LevelUpWizard({ char, onClose }: Props) {
   const nextLevel = char.totalLevel + 1;
   const scores = permanentAbilityScores(char);
 
-  const [step, setStep] = useState<'class' | 'hp' | 'skills' | 'classfeature' | 'feat' | 'ability' | 'spells' | 'confirm'>('class');
+  const [step, setStep] = useState<'class' | 'classchoices' | 'hp' | 'skills' | 'classfeature' | 'feat' | 'ability' | 'spells' | 'confirm'>('class');
   const [selectedClassId, setSelectedClassId] = useState(char.classes[0]?.classId ?? '');
   const [hpRoll, setHpRoll] = useState<number | null>(null);
   const [useMax, setUseMax] = useState(false);
@@ -51,14 +58,21 @@ export function LevelUpWizard({ char, onClose }: Props) {
   const [spellSearch, setSpellSearch] = useState('');
   const [spellFilterLevel, setSpellFilterLevel] = useState<number | 'all'>('all');
   const [classFeatureChoices, setClassFeatureChoices] = useState<Record<string, string>>({});
+  const [deity, setDeity] = useState<string | undefined>(char.deity);
 
   const publishedCustomClasses = useDataStore(s => s.publishedCustomClasses);
   const allClasses = [...CLASSES, ...publishedCustomClasses];
+
+  const blockedClasses = Object.fromEntries(allClasses
+    .filter(c => !char.classes.some(e => e.classId === c.id))
+    .flatMap(c => { const why = incompatibility(char.classes, c.id); return why ? [[c.id, why]] : []; }));
 
   const needsFeat = featLevels().includes(nextLevel);
   const needsAbility = abilityIncreaseLevels().includes(nextLevel);
 
   const selectedCls = getClass(selectedClassId);
+  // Custom classes included: the detail box describes whatever the selector offers
+  const pickedCls = allClasses.find(c => c.id === selectedClassId);
   // Built-in or custom class: how it casts, if it does
   const spellcasting = resolveSpellcasting(selectedCls) ?? undefined;
   const levelOf = (spell: SpellDefinition) => (spellcasting ? spellLevelFor(spellcasting, spell) : undefined);
@@ -76,7 +90,22 @@ export function LevelUpWizard({ char, onClose }: Props) {
   const deltaSpent = Object.values(skillRanksDelta).reduce((s, v) => s + v, 0);
   const deltaLeft = skillPointsThisLevel - deltaSpent;
 
-  const classSkillSet = new Set(selectedCls?.classSkills ?? []);
+  // Those of the domains and of the chosen options count too, both already owned and being chosen
+  const levelledClasses = char.classes.some(e => e.classId === selectedClassId)
+    ? char.classes.map(e => (e.classId === selectedClassId ? { ...e, level: e.level + 1 } : e))
+    : [...char.classes, { classId: selectedClassId, level: 1, favoredClassBonus: [] }];
+  const chosenSoFar = [
+    ...(char.classFeatureChoices ?? []),
+    ...Object.entries(classFeatureChoices).map(([featureName, choice]) => ({ featureName, choice })),
+  ];
+  const classSkillSet = new Set([
+    ...(selectedCls?.classSkills ?? []),
+    ...chosenOptions({ classes: levelledClasses, classFeatureChoices: chosenSoFar }, selectedClassId).flatMap(o => o.classSkills ?? []),
+    ...chosenDomains(char).flatMap(c => c.domain?.classSkills ?? []),
+    ...(selectedClassId === 'cleric'
+      ? Object.entries(classFeatureChoices).flatMap(([name, choice]) => (isDomainFeature(name) ? getDomain(choice)?.classSkills ?? [] : []))
+      : []),
+  ]);
 
   const newFeatures = selectedCls?.features.filter(f => {
     const entry = char.classes.find(e => e.classId === selectedClassId);
@@ -85,7 +114,8 @@ export function LevelUpWizard({ char, onClose }: Props) {
   }) ?? [];
 
   const newFeaturesNeedingChoices = newFeatures.filter(isBuiltinFeature).filter(f => !!f.choiceType);
-  const needsClassFeatureChoice = newFeaturesNeedingChoices.length > 0;
+  const stepFeatures = newFeaturesNeedingChoices.filter(f => f.step === 'classChoices');
+  const otherFeatures = newFeaturesNeedingChoices.filter(f => f.step !== 'classChoices');
 
   // Spells available to learn at this level-up
   const newClassLevel = (char.classes.find(e => e.classId === selectedClassId)?.level ?? 0) + 1;
@@ -103,8 +133,8 @@ export function LevelUpWizard({ char, onClose }: Props) {
         return lv !== undefined && accessibleSet.has(lv) && !alreadyKnownIds.has(s.id);
       })
     : [];
-  const SPELLS_PER_LEVELUP = 2;
-  const maxToLearn = Math.min(SPELLS_PER_LEVELUP, learnableSpells.length);
+  const spellsPerLevelUp = spellcasting?.spellbook.perLevelUp ?? 0;
+  const maxToLearn = Math.min(spellsPerLevelUp, learnableSpells.length);
 
   const filteredLearnableSpells = learnableSpells
     .filter(s => {
@@ -115,10 +145,13 @@ export function LevelUpWizard({ char, onClose }: Props) {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const steps = [
-    'class', 'hp', 'skills',
+    'class',
+    // Before the skills: the domains can add class skills
+    stepFeatures.length > 0 ? 'classchoices' : null,
+    'hp', 'skills',
     // Before the feats, as in the rules: the increase can meet their prerequisites
     needsAbility ? 'ability' : null,
-    needsClassFeatureChoice ? 'classfeature' : null,
+    otherFeatures.length > 0 ? 'classfeature' : null,
     needsFeat ? 'feat' : null,
     isSpellbookCaster ? 'spells' : null,
     'confirm',
@@ -152,16 +185,20 @@ export function LevelUpWizard({ char, onClose }: Props) {
     };
     const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-    if (step === 'class') return selectedClassId ? null : 'Scegli la classe da aumentare.';
+    if (step === 'class') return selectedClassId ? blockedClasses[selectedClassId] ?? null : 'Scegli la classe da aumentare.';
     if (step === 'hp') return hpRoll !== null ? null : 'Tira il dado, inserisci il risultato o scegli il massimo.';
     if (step === 'skills') {
       if (deltaLeft > 0) return `Assegna ancora ${plural(deltaLeft, 'grado', 'gradi')} di abilità.`;
       if (deltaLeft < 0) return `Togli ${plural(-deltaLeft, 'grado', 'gradi')} di abilità: ne hai assegnati troppi.`;
     }
     if (step === 'ability') return abilityIncrease ? null : 'Scegli la caratteristica da aumentare.';
+    if (step === 'classchoices') {
+      if (deity !== undefined && !deity.trim()) return 'Scrivi il nome della divinità.';
+      return missingChoice(stepFeatures, classFeatureChoices);
+    }
     if (step === 'classfeature') {
-      const missing = newFeaturesNeedingChoices.find(f => !classFeatureChoices[f.name]);
-      if (missing) return `Fai la tua scelta per «${missing.name}».`;
+      const missing = missingChoice(otherFeatures, classFeatureChoices, choicesByFeature(char));
+      if (missing) return missing;
       for (const [i, f] of combatFeatures.entries()) {
         const reason = featProblem(classFeatureChoices[f.name], featOwner(combatFeatures.slice(0, i)));
         if (reason) return reason;
@@ -212,6 +249,9 @@ export function LevelUpWizard({ char, onClose }: Props) {
       spellsToAdd.length > 0 ? spellsToAdd : undefined,
       featureChoicesToStore.length > 0 ? featureChoicesToStore : undefined,
       bonusFeats.length > 0 ? bonusFeats : undefined,
+      stepFeatures.length > 0
+        ? { name: deity?.trim(), weaponId: findDeity(deity)?.favoredWeaponId }
+        : undefined,
     );
     onClose();
   };
@@ -268,46 +308,21 @@ export function LevelUpWizard({ char, onClose }: Props) {
               <h3 className="font-bold mb-3" style={{ fontSize: 17, color: 'var(--theme-accent)' }}>
                 Scegli la classe da aumentare
               </h3>
-              <div className="space-y-2">
-                {char.classes.map(e => {
-                  const cls = getClass(e.classId);
-                  return (
-                    <button
-                      key={e.classId}
-                      onClick={() => setSelectedClassId(e.classId)}
-                      className="w-full pf-panel p-3 text-left"
-                      style={{ borderColor: selectedClassId === e.classId ? 'var(--theme-accent)' : 'var(--theme-border)' }}
-                    >
-                      <span className="font-semibold" style={{ color: 'var(--theme-accent)' }}>{cls?.name}</span>
-                      <span className="ml-2 text-sm" style={{ color: 'var(--theme-text-neutral)' }}>LV {e.level} → {e.level + 1}</span>
-                      <span className="ml-2 text-xs" style={{ color: 'var(--theme-border)' }}>(multiclasse)</span>
-                    </button>
-                  );
-                })}
-                <div className="mt-2">
-                  <p className="text-xs mb-2" style={{ color: 'var(--theme-border-strong)' }}>Oppure aggiungi una nuova classe (multiclasse):</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {allClasses.filter(c => !char.classes.find(e => e.classId === c.id)).map(c => (
-                      <button
-                        key={c.id}
-                        onClick={() => setSelectedClassId(c.id)}
-                        className="pf-panel p-2 text-left text-sm"
-                        style={{ borderColor: selectedClassId === c.id ? 'var(--theme-accent)' : 'var(--theme-ghost-border)' }}
-                      >
-                        <span style={{ color: 'var(--theme-text-muted)' }}>{c.name}</span>
-                        <span className="ml-1 text-xs" style={{ color: 'var(--theme-border)' }}>d{c.hitDie}</span>
-                      </button>
-                    ))}
-                  </div>
+              <ClassPicker classes={allClasses} selectedId={selectedClassId} onSelect={setSelectedClassId} owned={char.classes} blocked={blockedClasses} />
+
+              {pickedCls && (
+                <div className="mt-4 pf-panel p-4">
+                  <h4 className="font-bold" style={{ color: 'var(--theme-accent)' }}>{pickedCls.name}</h4>
+                  <ClassDescription cls={pickedCls} />
                 </div>
-              </div>
+              )}
 
               {newFeatures.length > 0 && (
                 <div className="mt-4">
                   <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--theme-border-strong)' }}>
                     Nuove capacità:
                   </p>
-                  {newFeatures.map(f => (
+                  {collapseGroups(newFeatures).map(f => (
                     <div key={f.name} className="text-xs pf-panel p-2 mb-1">
                       <span className="font-semibold" style={{ color: 'var(--theme-accent)' }}>{f.name}: </span>
                       <span style={{ color: 'var(--theme-text-muted)' }}>{f.description}</span>
@@ -315,6 +330,20 @@ export function LevelUpWizard({ char, onClose }: Props) {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* STEP: CLASS CHOICES */}
+          {step === 'classchoices' && (
+            <div>
+              <h3 className="font-bold mb-3" style={{ fontSize: 17, color: 'var(--theme-accent)' }}>Scelte di classe</h3>
+              <DeityDomainChoices
+                slots={stepFeatures}
+                choices={classFeatureChoices}
+                onChoose={(name, option) => setClassFeatureChoices(prev => ({ ...prev, [name]: option }))}
+                deity={deity}
+                onDeity={setDeity}
+              />
             </div>
           )}
 
@@ -432,10 +461,14 @@ export function LevelUpWizard({ char, onClose }: Props) {
               <h3 className="font-bold" style={{ fontSize: 17, color: 'var(--theme-accent)' }}>
                 Scelte Capacità di Classe
               </h3>
-              {newFeaturesNeedingChoices.map(feature => (
+              {choiceSlots(otherFeatures).map(slots => {
+                const feature = slots[0];
+                return (
                 <div key={feature.name}>
-                  <p className="font-semibold mb-1" style={{ color: 'var(--theme-text)' }}>{feature.name}</p>
-                  <p className="text-xs mb-3" style={{ color: 'var(--theme-text-muted)' }}>{feature.description}</p>
+                  <p className="font-semibold mb-1" style={{ color: 'var(--theme-text)' }}>
+                    {feature.group ? `${feature.group.name}: scegline ${slots.length}` : feature.name}
+                  </p>
+                  <p className="text-xs mb-3" style={{ color: 'var(--theme-text-muted)' }}>{feature.group?.description ?? feature.description}</p>
 
                   {feature.choiceType === 'combat_feat' && (
                     <FeatPicker
@@ -449,22 +482,18 @@ export function LevelUpWizard({ char, onClose }: Props) {
                     />
                   )}
 
-                  {feature.choiceType === 'class_list' && feature.choices && (
-                    <div className="grid grid-cols-2 gap-2">
-                      {feature.choices.map(option => (
-                        <button
-                          key={option}
-                          onClick={() => setClassFeatureChoices(prev => ({ ...prev, [feature.name]: option }))}
-                          className="pf-panel p-2 text-left text-sm transition-all"
-                          style={{ borderColor: classFeatureChoices[feature.name] === option ? 'var(--theme-accent)' : 'var(--theme-border)', color: classFeatureChoices[feature.name] === option ? 'var(--theme-accent)' : 'var(--theme-text-neutral)' }}
-                        >
-                          {option}
-                        </button>
-                      ))}
-                    </div>
+                  {feature.choiceType === 'class_list' && (
+                    <ClassFeatureOptions
+                      slots={slots}
+                      choices={classFeatureChoices}
+                      onChoose={(name, option) => setClassFeatureChoices(prev => ({ ...prev, [name]: option }))}
+                      taken={takenOptions(char, selectedClassId)}
+                      earlier={choicesByFeature(char)}
+                    />
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -531,7 +560,7 @@ export function LevelUpWizard({ char, onClose }: Props) {
                 </span>
               </div>
               <p className="text-xs mb-3" style={{ color: 'var(--theme-text-faint)' }}>
-                Scegli {maxToLearn} incantesimo{maxToLearn !== 1 ? 'i' : ''} da aggiungere al libro di magie.
+                Scegli {maxToLearn} incantesim{maxToLearn === 1 ? 'o' : 'i'} da aggiungere al libro di magie.
                 Puoi prepararli dalla scheda personaggio.
               </p>
 
@@ -629,15 +658,16 @@ export function LevelUpWizard({ char, onClose }: Props) {
                     = +{((useMax ? maxHpRoll : hpRoll) ?? 0) + abilityMod(scores.con)}
                   </span>
                 </div>
-                {newFeaturesNeedingChoices.map(feature => {
-                  const choice = classFeatureChoices[feature.name];
-                  if (!choice) return null;
+                {choiceSlots(newFeaturesNeedingChoices).map(slots => {
+                  const feature = slots[0];
+                  const picked = slots.map(f => classFeatureChoices[f.name]).filter(Boolean);
+                  if (picked.length === 0) return null;
                   const label = feature.choiceType === 'combat_feat'
-                    ? FEATS.find(f => f.id === choice)?.name ?? choice
-                    : choice;
+                    ? FEATS.find(f => f.id === picked[0])?.name ?? picked[0]
+                    : picked.join(', ');
                   return (
                     <div key={feature.name} className="flex justify-between">
-                      <span style={{ color: 'var(--theme-text-muted)' }}>{feature.name}:</span>
+                      <span style={{ color: 'var(--theme-text-muted)' }}>{feature.group?.name ?? feature.name}:</span>
                       <span style={{ color: '#9b7fd4' }}>{label}</span>
                     </div>
                   );

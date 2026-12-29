@@ -6,6 +6,7 @@ import { abilityMod } from '../../utils/calculations';
 import { statRoll } from '../../utils/rollReveal';
 import { StatBreakdown } from './StatBreakdown';
 import { statTone, useDerivedStats } from './statHelpers';
+import { characterClassSkills } from '../../utils/domains';
 import { useCharacterStore } from '../../store/characterStore';
 import type { RollRequest } from './DiceRoller';
 
@@ -26,9 +27,7 @@ export function SkillsPanel({ char, onQuickRoll }: Props) {
   const d = useDerivedStats(char);
   const scores = d.rawScores;
 
-  const classSkillSet = new Set(
-    char.classes.flatMap(e => getClass(e.classId)?.classSkills ?? []),
-  );
+  const classSkillSet = characterClassSkills(char);
 
   const filtered = SKILLS
     .filter(s => {

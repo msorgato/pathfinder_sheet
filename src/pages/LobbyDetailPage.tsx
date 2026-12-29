@@ -187,7 +187,7 @@ export function LobbyDetailPage() {
           </div>
           <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>
             Codice: <span className="font-mono font-bold">{activeLobby.code}</span>
-            {' · '}{members.length} membro{members.length !== 1 ? 'i' : ''}
+            {' · '}{members.length} membr{members.length === 1 ? 'o' : 'i'}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">

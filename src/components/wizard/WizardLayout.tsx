@@ -1,3 +1,6 @@
+import { useContext } from 'react';
+import { CLASS_CHOICES_STEP, ClassChoicesStepContext } from './wizardSteps';
+
 interface Props {
   step: number;
   totalSteps: number;
@@ -10,12 +13,18 @@ interface Props {
   blockReason?: string | null;
 }
 
-const STEPS = ['Razza', 'Classe', 'Caratteristiche', 'Abilità', 'Talenti', 'Incantesimi', 'Dettagli'];
+const BASE_STEPS = ['Razza', 'Classe', 'Caratteristiche', 'Abilità', 'Talenti', 'Incantesimi', 'Dettagli']
+  .map((label, i) => ({ id: i + 1, label }));
 
 export function WizardLayout({
   step, title, children, onBack, onNext,
   nextLabel = 'Avanti', blockReason = null,
 }: Props) {
+  const hasClassChoices = useContext(ClassChoicesStepContext);
+  const steps = hasClassChoices
+    ? [...BASE_STEPS.slice(0, 2), { id: CLASS_CHOICES_STEP, label: 'Scelte di classe' }, ...BASE_STEPS.slice(2)]
+    : BASE_STEPS;
+  const current = steps.findIndex(s => s.id === step);
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--theme-bg)' }}>
       {/* Header */}
@@ -29,28 +38,26 @@ export function WizardLayout({
       {/* Progress bar */}
       <div className="px-6 py-3" style={{ background: 'var(--theme-bg-panel)', borderBottom: '1px solid var(--theme-border)' }}>
         <div className="flex gap-1 mb-2">
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <div
-              key={s}
+              key={s.id}
               className="flex-1 h-1.5 rounded-full transition-all"
-              style={{
-                background: i < step ? 'var(--theme-accent)' : i === step - 1 ? 'var(--theme-border-strong)' : 'var(--theme-ghost-border)',
-              }}
+              style={{ background: i <= current ? 'var(--theme-accent)' : 'var(--theme-ghost-border)' }}
             />
           ))}
         </div>
         <div className="flex gap-4 overflow-x-auto">
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <span
-              key={s}
+              key={s.id}
               className="whitespace-nowrap"
               style={{
                 fontSize: 13,
-                color: i === step - 1 ? 'var(--theme-accent)' : i < step ? 'var(--theme-text-faint)' : 'var(--ink-mute)',
-                fontWeight: i === step - 1 ? 700 : 400,
+                color: i === current ? 'var(--theme-accent)' : i < current ? 'var(--theme-text-faint)' : 'var(--ink-mute)',
+                fontWeight: i === current ? 700 : 400,
               }}
             >
-              {i + 1}. {s}
+              {i + 1}. {s.label}
             </span>
           ))}
         </div>

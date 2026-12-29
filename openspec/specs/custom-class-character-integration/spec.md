@@ -7,11 +7,11 @@ Uso delle classi custom pubblicate nella creazione e nella scheda dei personaggi
 ## Requirements
 
 ### Requirement: Le classi custom pubblicate sono selezionabili nel character sheet
-Il character sheet SHALL mostrare le classi custom pubblicate accanto alle classi built-in nel selettore di classe. Le due sorgenti vengono unite in un unico array ordinato alfabeticamente.
+Il character sheet SHALL mostrare le classi custom pubblicate accanto alle classi built-in nel selettore di classe, in una sezione propria chiamata "Personalizzate", ordinate alfabeticamente.
 
 #### Scenario: Classe custom visibile nel selettore
 - **WHEN** un utente apre il selettore di classe nel character sheet
-- **THEN** tutte le classi pubblicate in `library/classes/entries` appaiono nella lista insieme alle classi built-in
+- **THEN** tutte le classi pubblicate in `library/classes/entries` appaiono nella sezione "Personalizzate", oltre alle sezioni delle classi built-in
 
 #### Scenario: Nessuna classe custom pubblicata
 - **WHEN** la collezione `library/classes/entries` è vuota

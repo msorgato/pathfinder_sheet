@@ -99,7 +99,9 @@ interface CharacterState {
   addClass: (id: string, classId: string) => void;
   setClasses: (id: string, classes: CharacterClassEntry[]) => void;
 
-  levelUp: (charId: string, classId: string, hpRoll: number, skillRanks: Record<string, number>, newFeat?: string, abilityIncrease?: AbilityKey, newSpells?: KnownSpell[], classFeatureChoices?: ClassFeatureChoice[], bonusFeats?: string[]) => void;
+  levelUp: (charId: string, classId: string, hpRoll: number, skillRanks: Record<string, number>, newFeat?: string, abilityIncrease?: AbilityKey, newSpells?: KnownSpell[], classFeatureChoices?: ClassFeatureChoice[], bonusFeats?: string[], deity?: { name?: string; weaponId?: string }) => void;
+  /** Replaces the option saved for a class feature. */
+  setClassFeatureChoice: (id: string, featureName: string, choice: string) => void;
 
   setSkillRanks: (id: string, skillId: string, ranks: number) => void;
   setSkillMisc: (id: string, skillId: string, misc: number) => void;
@@ -251,7 +253,7 @@ export const useCharacterStore = create<CharacterState>()((set, get) => {
     if (updated) syncChar(updated);
   },
 
-  levelUp: (charId, classId, hpRoll, skillRanks, newFeat, abilityIncrease, newSpells, classFeatureChoices, bonusFeats) => {
+  levelUp: (charId, classId, hpRoll, skillRanks, newFeat, abilityIncrease, newSpells, classFeatureChoices, bonusFeats, deity) => {
     set(s => ({
       characters: s.characters.map(c => {
         if (c.id !== charId) return c;
@@ -278,7 +280,8 @@ export const useCharacterStore = create<CharacterState>()((set, get) => {
         const allClassFeatureChoices = classFeatureChoices
           ? [...(c.classFeatureChoices ?? []), ...classFeatureChoices]
           : c.classFeatureChoices;
-        return { ...c, classes, totalLevel, hitPointsRolled: [...c.hitPointsRolled, hpRoll], skills, feats, abilityIncreases, knownSpells, classFeatureChoices: allClassFeatureChoices };
+        return { ...c, classes, totalLevel, hitPointsRolled: [...c.hitPointsRolled, hpRoll], skills, feats, abilityIncreases, knownSpells, classFeatureChoices: allClassFeatureChoices,
+          ...(deity?.name && { deity: deity.name }), ...(deity?.weaponId && { deityWeaponId: deity.weaponId }) };
       }),
     }));
     const updated = get().characters.find(c => c.id === charId);
@@ -375,6 +378,8 @@ export const useCharacterStore = create<CharacterState>()((set, get) => {
             ? { ...p, used: nowUsed }
             : p,
         );
+        // The domain slot is its own: the count of the other slots does not change
+        if (ps.domain) return { ...c, preparedSpells };
         const existingSlots = c.spellSlots ?? [];
         const hasSlotEntry = existingSlots.some(ss => ss.classId === classId && ss.spellLevel === spellLevel);
         const spellSlots = nowUsed
@@ -604,6 +609,12 @@ export const useCharacterStore = create<CharacterState>()((set, get) => {
       extraProficiencies: { armor: [...new Set(extra.armor ?? [])], weapons: [...new Set(extra.weapons ?? [])] },
     }));
   },
+  setClassFeatureChoice: (id, featureName, choice) => {
+    patchChar(id, c => ({
+      classFeatureChoices: (c.classFeatureChoices ?? []).map(f => (f.featureName === featureName ? { featureName, choice } : f)),
+    }));
+  },
+
   setDeityWeapon: (id, weaponId) => {
     patchChar(id, () => ({ deityWeaponId: weaponId ?? undefined }));
   },

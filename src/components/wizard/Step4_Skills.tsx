@@ -11,6 +11,8 @@ const AB_LABELS: Record<AbilityKey, string> = {
 
 interface Props {
   classId: string;
+  /** Granted by class choices, such as the domains. */
+  extraClassSkills?: string[];
   raceId: string;
   abilityScores: AbilityScores;
   skillRanks: Record<string, number>;
@@ -20,7 +22,7 @@ interface Props {
 }
 
 export function Step4_Skills({
-  classId, raceId, abilityScores, skillRanks, onChange, onNext, onBack,
+  classId, extraClassSkills = [], raceId, abilityScores, skillRanks, onChange, onNext, onBack,
 }: Props) {
   const cls = getClass(classId);
   const race = getRace(raceId);
@@ -31,7 +33,7 @@ export function Step4_Skills({
   const spent = Object.values(skillRanks).reduce((s, v) => s + v, 0);
   const remaining = skillsPerLevel - spent;
 
-  const classSkills = new Set(cls?.classSkills ?? []);
+  const classSkills = new Set([...(cls?.classSkills ?? []), ...extraClassSkills]);
 
   const setRank = (skillId: string, val: number) => {
     const newRanks = { ...skillRanks, [skillId]: Math.max(0, Math.min(1, val)) };

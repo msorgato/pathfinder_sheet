@@ -73,7 +73,7 @@ export function HomePage() {
           return;
         }
         importCharacters(incoming);
-        alert(`${incoming.length} personaggio${incoming.length > 1 ? 'i' : ''} importato${incoming.length > 1 ? '/i' : ''} con successo.`);
+        alert(`${incoming.length} personagg${incoming.length === 1 ? 'io importato' : 'i importati'} con successo.`);
       } catch {
         alert('Errore nella lettura del file. Assicurati che sia un file JSON valido.');
       }
