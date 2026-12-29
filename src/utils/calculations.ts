@@ -75,6 +75,38 @@ export function attackChain(bab: number): number[] {
   return chain;
 }
 
+// ── Level-up ─────────────────────────────────────────────────────────────────
+export interface LevelUpChoices {
+  classId: string;
+  /** Ranks added with this level, by skill id. */
+  skillRanksDelta?: Record<string, number>;
+  abilityIncrease?: AbilityKey | null;
+  /** Feats already chosen in this level. */
+  feats?: string[];
+}
+
+/** The character as it will be after the level, to check prerequisites against. Nothing is saved. */
+export function projectLevelUp(
+  char: Character,
+  { classId, skillRanksDelta = {}, abilityIncrease, feats = [] }: LevelUpChoices,
+): Character {
+  const classes = char.classes.some(e => e.classId === classId)
+    ? char.classes.map(e => (e.classId === classId ? { ...e, level: e.level + 1 } : e))
+    : [...char.classes, { classId, level: 1, favoredClassBonus: [] }];
+  const skills = char.skills.map(s => ({ ...s, ranks: s.ranks + (skillRanksDelta[s.skillId] ?? 0) }));
+  Object.entries(skillRanksDelta).forEach(([skillId, ranks]) => {
+    if (!skills.some(s => s.skillId === skillId)) skills.push({ skillId, ranks, misc: 0 });
+  });
+  return {
+    ...char,
+    classes,
+    totalLevel: classes.reduce((sum, e) => sum + e.level, 0),
+    skills,
+    abilityIncreases: abilityIncrease ? [...char.abilityIncreases, { [abilityIncrease]: 1 }] : char.abilityIncreases,
+    feats: [...char.feats, ...feats],
+  };
+}
+
 // ── Saving throws ────────────────────────────────────────────────────────────
 function goodSave(level: number): number { return 2 + Math.floor(level / 2); }
 function poorSave(level: number): number { return Math.floor(level / 3); }

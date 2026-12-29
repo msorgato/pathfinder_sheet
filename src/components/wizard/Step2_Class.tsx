@@ -38,7 +38,7 @@ export function Step2_Class({ selectedClassId, onSelect, onNext, onBack }: Props
       step={2} totalSteps={7}
       title="Scegli la tua Classe"
       onBack={onBack} onNext={handleCommit}
-      nextDisabled={!classId}
+      blockReason={classId ? null : 'Scegli una classe.'}
     >
       <div className="grid grid-cols-2 gap-2 mb-5">
         {allClasses.map(c => (

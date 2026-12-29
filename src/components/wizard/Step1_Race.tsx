@@ -32,7 +32,11 @@ export function Step1_Race({ selectedRaceId, selectableBonus, onSelect, onNext }
     onNext();
   };
 
-  const canProceed = !!raceId && (!race?.selectableBonus || Object.values(bonus).reduce((s, v) => s + (v ?? 0), 0) === (race.selectableBonus.count * race.selectableBonus.amount));
+  const spentBonus = Object.values(bonus).reduce((s, v) => s + (v ?? 0), 0);
+  const blockReason = !raceId ? 'Scegli una razza.'
+    : race?.selectableBonus && spentBonus !== race.selectableBonus.count * race.selectableBonus.amount
+      ? `Scegli la caratteristica a cui dare il +${race.selectableBonus.amount}.`
+      : null;
 
   return (
     <WizardLayout
@@ -40,7 +44,7 @@ export function Step1_Race({ selectedRaceId, selectableBonus, onSelect, onNext }
       totalSteps={7}
       title="Scegli la tua Razza"
       onNext={handleCommit}
-      nextDisabled={!canProceed}
+      blockReason={blockReason}
     >
       <div className="grid grid-cols-2 gap-3 mb-6">
         {RACES.map(r => (

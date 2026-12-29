@@ -43,7 +43,9 @@ export function Step4_Skills({
       step={4} totalSteps={7}
       title="Distribuisci i Gradi di Abilità"
       onBack={onBack} onNext={onNext}
-      nextDisabled={remaining < 0}
+      blockReason={remaining === 0 ? null
+        : remaining > 0 ? `Assegna ancora ${remaining} ${remaining === 1 ? 'grado' : 'gradi'} di abilità.`
+          : `Togli ${-remaining} ${remaining === -1 ? 'grado' : 'gradi'} di abilità: ne hai assegnati troppi.`}
     >
       <div
         className="pf-panel p-3 mb-4 flex items-center justify-between"
@@ -94,7 +96,7 @@ export function Step4_Skills({
                   border: `1px solid ${rank > 0 ? 'var(--theme-accent)' : 'var(--theme-ghost-border)'}`,
                 }}
                 onClick={() => setRank(skill.id, rank > 0 ? 0 : 1)}
-                disabled={!skill.trainedOnly && rank === 0 && remaining === 0}
+                disabled={rank === 0 && remaining <= 0}
               >
                 {rank > 0 ? '●' : '○'}
               </button>

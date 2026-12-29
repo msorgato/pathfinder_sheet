@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { getClass } from '../../data/classes';
+import { featTypeLabel } from '../../data/featLabels';
 import { useMergedFeats } from '../../store/dataStore';
 import type { Character } from '../../types';
 import { useContainerWide } from '../../lib/useContainerWide';
@@ -134,7 +135,7 @@ export function FeaturesPanel({ char }: Props) {
                     className="ml-auto text-xs px-1 rounded shrink-0"
                     style={{ background: 'var(--theme-bg-panel)', color: 'var(--theme-border-strong)' }}
                   >
-                    {feat?.type ?? 'Generale'}
+                    {feat ? featTypeLabel(feat) : 'Generali'}
                   </span>
                 </div>
               </div>
@@ -219,7 +220,7 @@ export function FeaturesPanel({ char }: Props) {
                     className="ml-auto text-xs px-1 rounded shrink-0"
                     style={{ background: 'var(--theme-bg-panel)', color: 'var(--theme-border-strong)' }}
                   >
-                    {feat?.type ?? 'Generale'}
+                    {feat ? featTypeLabel(feat) : 'Generali'}
                   </span>
                 </div>
               </div>

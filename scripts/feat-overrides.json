@@ -1,0 +1,32 @@
+{
+  "feats": {
+    "Presa Lesta|Ultimate Intrigue": { "id": "abile_acchiappatutto" },
+    "Volatore Prudente|Ultimate Intrigue": { "id": "pilota_attento" },
+    "Instillare Paranoia|Ultimate Intrigue": { "id": "incitare_paranoie" },
+    "Critico Conciliatore|Ultimate Intrigue": { "id": "critico_coinvolgente" },
+    "Preparazione Brillante degli Incantesimi|Ultimate Intrigue": { "id": "preparazione_di_incantesimi_brillanti" },
+    "Percepire Supposizoni|Ultimate Intrigue": { "id": "percepire_supposizoni", "name": "Percepire Supposizioni" },
+    "Critico Dissolvente|Guida al Combattimento": { "type": "Combattimento, Critico" },
+    "Condividere Incantesimi Migliorato|Guida alle Classi": { "id": "condividere_incantesimi_migliorato_squadra", "name": "Condividere Incantesimi Migliorato (Squadra)" },
+    "Sguardo Intimidatorio|Guida alla Magia": { "id": "sguardo_intimidatorio_sguardo_austero", "name": "Sguardo Intimidatorio (Sguardo Austero)" },
+    "Incanalare Forza|Guida alle Razze": { "id": "incanalare_forza_aasimar", "name": "Incanalare Forza (Aasimar)" }
+  },
+  "replace": [
+    { "feat": "Mastro Artigiano", "from": "qualsiasiabilità", "to": "qualsiasi abilità" },
+    { "feat": "Eidolon Vigile", "from": "Percezionequando", "to": "Percezione quando" },
+    { "feat": "Mossa Infame", "from": "proprioAttacco", "to": "proprio Attacco" },
+    { "feat": "Rissa della Scimmia", "from": "conPugno", "to": "con Pugno" },
+    { "feat": "Carnideformatore", "from": "camideformati", "to": "carnideformati" },
+    { "feat": "Creare Costrutti", "from": "purchè", "to": "purché" },
+    { "feat": "Arma Focalizzata (Mitico)", "from": "Radoppia", "to": "Raddoppia" },
+    { "feat": "Carica Devastante (Mitico)", "from": "chevengono", "to": "che vengono" },
+    { "feat": "Fattura Maledetta (Mitico)", "from": "effettaure", "to": "effettuare" },
+    { "feat": "Incanalare Migliorato (Mitico)", "from": "propriO", "to": "proprio" },
+    { "feat": "Incantesimi Naturali (Mitico)", "from": "qùando", "to": "Quando" },
+    { "feat": "Capacità Focalizzata", "from": "restire", "to": "resistere" },
+    { "feat": "Ammazza Nemici", "from": "Beneficio:La", "to": "Beneficio: La" },
+    { "feat": "Liberatore", "from": "direttamenete a liberare liberare", "to": "direttamente a liberare" },
+    { "feat": "Intercettamento Telepatico", "from": "Telepatia' come", "to": "Telepatia come" }
+  ],
+  "keep": ["innominato"]
+}

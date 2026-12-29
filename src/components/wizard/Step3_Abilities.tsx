@@ -60,14 +60,17 @@ export function Step3_Abilities({ scores, onChange, onNext, onBack }: Props) {
   };
 
   const totalPoints = (Object.values(scores) as number[]).reduce((s, v) => s + v, 0);
-  const canProceed = method !== 'pointbuy' || pointsLeft === 0;
+  const points = (n: number) => `${n} ${n === 1 ? 'punto' : 'punti'}`;
+  const blockReason = method !== 'pointbuy' || pointsLeft === 0 ? null
+    : pointsLeft > 0 ? `Spendi ancora ${points(pointsLeft)} nelle caratteristiche.`
+      : `Recupera ${points(-pointsLeft)}: hai superato il budget.`;
 
   return (
     <WizardLayout
       step={3} totalSteps={7}
       title="Punteggi di Caratteristica"
       onBack={onBack} onNext={onNext}
-      nextDisabled={!canProceed}
+      blockReason={blockReason}
     >
       {/* Method selector */}
       <div className="flex gap-2 mb-5">

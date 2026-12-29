@@ -51,7 +51,9 @@ interface Props {
 export function Step7_Details({ raceId, details, onChange, onFinish, onBack }: Props) {
   const upd = (key: keyof Details, val: string) => onChange({ ...details, [key]: val });
 
-  const canFinish = !!(details.name && details.alignment);
+  const blockReason = !details.name && !details.alignment ? "Inserisci il nome e scegli l'allineamento."
+    : !details.name ? 'Inserisci il nome del personaggio.'
+      : !details.alignment ? "Scegli l'allineamento." : null;
 
   const ageNum = details.age ? parseInt(details.age, 10) : NaN;
   const ageCategory = !isNaN(ageNum) && ageNum > 0 ? getAgeCategory(raceId, ageNum) : null;
@@ -64,7 +66,7 @@ export function Step7_Details({ raceId, details, onChange, onFinish, onBack }: P
       onBack={onBack}
       onNext={onFinish}
       nextLabel="Crea Personaggio ✨"
-      nextDisabled={!canFinish}
+      blockReason={blockReason}
     >
       <div className="space-y-5">
         {/* Identity */}

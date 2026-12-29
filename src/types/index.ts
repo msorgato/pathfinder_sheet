@@ -117,13 +117,21 @@ export interface RaceDefinition {
   armorSpeedUnaffected?: boolean;
 }
 
+export type FeatType =
+  | 'Combat' | 'General' | 'Metamagic' | 'Item Creation' | 'Teamwork' | 'Style' | 'Critical' | 'Grit' | 'Panache'
+  | 'Gaze' | 'Channeling' | 'Heroic' | 'Alignment' | 'Monster' | 'Mythic' | 'Story';
+
 export interface FeatDefinition {
   id: string;
   name: string;
+  /** English name. */
+  originalName?: string;
   description: string;
   prerequisites?: string;
   benefit: string;
-  type: 'Combat' | 'General' | 'Metamagic' | 'Item Creation' | 'Teamwork';
+  type: FeatType;
+  /** Second type, e.g. a combat style feat is Combat with subtype Style. */
+  subtype?: FeatType;
   repeatable?: boolean;
 }
 

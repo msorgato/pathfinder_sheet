@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { AbilityScores, AbilityKey, Alignment, KnownSpell } from '../types';
 import { useCharacterStore } from '../store/characterStore';
-import { getClass } from '../data/classes';
+import { buildCharacterDraft, type CharacterDraftInput } from '../utils/characterDraft';
 import { Step1_Race } from '../components/wizard/Step1_Race';
 import { Step2_Class } from '../components/wizard/Step2_Class';
 import { Step3_Abilities } from '../components/wizard/Step3_Abilities';
@@ -13,28 +12,8 @@ import { Step7_Details } from '../components/wizard/Step7_Details';
 
 type StepId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-interface WizardState {
+interface WizardState extends CharacterDraftInput {
   step: StepId;
-  raceId: string;
-  racialBonus: Partial<Record<AbilityKey, number>>;
-  classId: string;
-  abilityScores: AbilityScores;
-  skillRanks: Record<string, number>;
-  feats: string[];
-  knownSpells: KnownSpell[];
-  details: {
-    name?: string;
-    playerName?: string;
-    alignment?: Alignment;
-    deity?: string;
-    gender?: string;
-    age?: string;
-    height?: string;
-    weight?: string;
-    hair?: string;
-    eyes?: string;
-    background?: string;
-  };
 }
 
 const defaultState: WizardState = {
@@ -45,6 +24,7 @@ const defaultState: WizardState = {
   abilityScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
   skillRanks: {},
   feats: [],
+  bonusFeats: [],
   knownSpells: [],
   details: {},
 };
@@ -59,41 +39,9 @@ export function CharacterWizard() {
 
   const go = (step: StepId) => setState(s => ({ ...s, step }));
 
-  const finish = () => {
-    const cls = getClass(state.classId);
-    const draft = {
-      id: undefined,
-      name: state.details.name ?? 'Senza nome',
-      playerName: state.details.playerName,
-      race: state.raceId,
-      racialAbilityBonus: state.racialBonus,
-      alignment: (state.details.alignment ?? 'TN') as Alignment,
-      deity: state.details.deity,
-      gender: state.details.gender,
-      age: state.details.age ? Number(state.details.age) : undefined,
-      height: state.details.height,
-      weight: state.details.weight,
-      hair: state.details.hair,
-      eyes: state.details.eyes,
-      background: state.details.background,
-      baseAbilityScores: state.abilityScores,
-      abilityIncreases: [],
-      classes: [{ classId: state.classId, level: 1, favoredClassBonus: [] }],
-      totalLevel: 1,
-      hitPointsRolled: [cls?.hitDie ?? 6],
-      skills: Object.entries(state.skillRanks)
-        .filter(([, r]) => r > 0)
-        .map(([skillId, ranks]) => ({ skillId, ranks, misc: 0 })),
-      feats: state.feats,
-      knownSpells: state.knownSpells,
-      preparedSpells: [],
-      spellSlots: [],
-      equipment: [],
-      copper: 0, silver: 0, gold: 0, platinum: 0,
-      experience: 0,
-      notes: '',
-    };
+  const draft = useMemo(() => buildCharacterDraft(state), [state]);
 
+  const finish = () => {
     setWizardDraft(draft);
     const id = commitWizardDraft();
     if (id) {
@@ -155,8 +103,11 @@ export function CharacterWizard() {
     return (
       <Step5_Feats
         raceId={state.raceId}
+        character={draft}
         selectedFeats={state.feats}
         onChange={feats => setState(s => ({ ...s, feats }))}
+        bonusFeats={state.bonusFeats}
+        onBonusChange={bonusFeats => setState(s => ({ ...s, bonusFeats }))}
         onNext={() => go(6)}
         onBack={() => go(4)}
       />

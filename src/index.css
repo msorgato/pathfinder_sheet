@@ -1028,6 +1028,25 @@ body {
   color: var(--ink);
 }
 
+.pf-btn:disabled,
+.pf-btn:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Why the current step of a wizard cannot be left yet */
+.step-blocked {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 24px;
+  border-top: 1px solid var(--line-mid);
+  background: var(--surface-2);
+  color: var(--gold-bright);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 .tab-active {
   color: var(--gold) !important;
   border-bottom-color: var(--gold) !important;
@@ -1485,3 +1504,38 @@ body {
 .sheet-cols-tight, .sheet-col-tight { gap: 8px; }
 @container sheet-main (min-width: 760px) { .sheet-cols-tight { column-gap: 24px; } }
 .sheet-col-tight > * { margin-block: 0; } /* the gap replaces the old space-y-2 margins */
+
+/* ================================================================
+   FEAT PICKER
+   ================================================================ */
+
+.feat-picker { display: flex; flex-direction: column; gap: 10px; }
+.feat-filter { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
+.feat-filter input { width: 18px; height: 18px; accent-color: var(--gold); }
+.feat-empty { margin: 0; padding: 12px 0; text-align: center; font-size: 14px; color: var(--ink-mute); }
+
+.feat-selected { display: flex; flex-direction: column; gap: 6px; }
+.feat-selected-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid var(--vital); border-radius: 12px; background: var(--surface-1); }
+.feat-selected-row.is-invalid { border-color: var(--blood); }
+.feat-remove { background: transparent; border: none; color: var(--ink-mute); font-size: 13px; min-height: 32px; cursor: pointer; flex-shrink: 0; }
+
+.feat-section { border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-1); }
+.feat-section-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: transparent; border: none; color: var(--ink); cursor: pointer; text-align: left; }
+.feat-section-name { font-family: var(--font-rune); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; color: var(--gold-bright); }
+.feat-section-count { margin-left: auto; font-size: 13px; color: var(--ink-mute); }
+.feat-section-body { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
+
+.feat-card { width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line-mid); border-radius: 12px; background: var(--bg-elev); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.feat-card:hover:not(:disabled) { border-color: var(--line-strong); }
+.feat-card:disabled { cursor: default; border-color: var(--line-soft); }
+.feat-card.is-selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.feat-card.is-unavailable { border-style: dashed; background: transparent; color: var(--ink-mute); cursor: default; }
+.feat-card.is-unavailable:hover { border-color: var(--line-mid); }
+.feat-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.feat-card-name { font-size: 15px; font-weight: 700; }
+.feat-tag { font-size: 12px; padding: 0 8px; border: 1px solid var(--line-mid); border-radius: 999px; }
+.feat-card-text { font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.feat-card.is-unavailable .feat-card-text { color: var(--ink-mute); }
+.feat-card-missing { font-size: 13px; line-height: 1.4; font-weight: 700; color: var(--blood-text); }
+.feat-card-verify { font-size: 13px; line-height: 1.4; color: var(--ink-mute); }
+.feat-more { align-self: center; }
