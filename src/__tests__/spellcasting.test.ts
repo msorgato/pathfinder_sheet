@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import type { Character, CustomClassDefinition, SpellDefinition } from '../types';
 import { getClass } from '../data/classes';
+import { CONCENTRATION_DCS, concentrationDC } from '../data/concentrationDCs';
 import { useDataStore } from '../store/dataStore';
 import {
-  casterLevel, casterLevelsByList, classSpellList, defaultCustomSpellLevel, resolveSpellcasting, spellLevelFor,
+  casterLevel, casterLevelsByList, classSpellList, concentrationBonus, defaultCustomSpellLevel, minSpellLevel, resolveSpellcasting, spellLevelFor,
 } from '../utils/spellcasting';
 
 const spell = (id: string, levels: Record<string, number>) => ({ id, name: id, levels }) as SpellDefinition;
@@ -131,5 +132,70 @@ describe('spell levels are read in one place', () => {
     walk(join(__dirname, '../components'));
     const offenders = files.filter(f => /\.levels\[|\bin\s+\w+\.levels\b/.test(readFileSync(f, 'utf-8')));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('concentration', () => {
+  const sc = (id: string) => resolveSpellcasting(getClass(id))!;
+  const total = (id: string, level: number, mod: number, negative = 0) => concentrationBonus(sc(id), level, mod, negative).total;
+
+  it('adds caster level and casting modifier', () => {
+    expect(total('wizard', 5, 4)).toBe(9); // Int 18
+    expect(total('paladin', 7, 2)).toBe(6); // Cha 14, reduced progression
+    expect(total('cleric', 4, 2)).toBe(6); // multiclass cleric/wizard
+    expect(total('wizard', 2, 3)).toBe(5);
+    expect(total('sorcerer', 5, 3)).toBe(8);
+    expect(total('sorcerer', 5, 1)).toBe(6); // 4 points of Cha damage
+  });
+
+  it('a custom class inherits the casting ability', () => {
+    const inherited = resolveSpellcasting(custom({ enabled: true, sourceList: 'cleric' }))!;
+    const bonus = concentrationBonus(inherited, 3, 3, 0); // Wis 16
+    expect(bonus.total).toBe(6);
+    expect(bonus.parts).toEqual([{ label: 'Livello incantatore', value: 3 }, { label: 'Saggezza', value: 3 }]);
+  });
+
+  it('subtracts negative levels as their own part', () => {
+    const bonus = concentrationBonus(sc('wizard'), 5, 4, 2);
+    expect(bonus.total).toBe(7);
+    expect(bonus.parts).toContainEqual({ label: 'Livelli negativi', value: -2 });
+  });
+
+  it('knows the lowest spell level of a class', () => {
+    expect(minSpellLevel(sc('wizard'))).toBe(0);
+    expect(minSpellLevel(sc('bard'))).toBe(0);
+    expect(minSpellLevel(sc('paladin'))).toBe(1);
+  });
+
+  const values = (level: number, damage?: number) =>
+    Object.fromEntries(CONCENTRATION_DCS.map(r => [r.label, concentrationDC(r, level, damage)]));
+
+  it('lists the twelve situations of the manual in order', () => {
+    expect(CONCENTRATION_DCS.map(r => r.label)).toEqual([
+      'Lanciare sulla difensiva', 'Ferimento', 'Danni continuati', 'Distratto da un incantesimo',
+      'In Lotta o Immobilizzato', 'Movimento vigoroso', 'Movimento violento', 'Movimento estremamente violento',
+      'Vento con pioggia o nevischio', 'Vento con grandine e detriti', 'Disturbato da un incantesimo', 'Intralciato',
+    ]);
+  });
+
+  it('computes the DCs that depend only on the spell level', () => {
+    expect(values(3)).toMatchObject({
+      'Lanciare sulla difensiva': 21, 'Movimento vigoroso': 13, 'Movimento violento': 18,
+      'Movimento estremamente violento': 23, 'Vento con pioggia o nevischio': 8,
+      'Vento con grandine e detriti': 13, Intralciato: 18,
+    });
+  });
+
+  it('shows the formula of the other DCs', () => {
+    expect(values(2)).toMatchObject({
+      Ferimento: '10 + danni subiti + 2', 'Danni continuati': '10 + ½ danni subiti + 2',
+      'Distratto da un incantesimo': "CD dell'incantesimo che non danneggia + 2",
+      'In Lotta o Immobilizzato': "10 + BMC dell'aggressore + 2", 'Disturbato da un incantesimo': 'Vedi incantesimo',
+    });
+  });
+
+  it('computes the injury DC only with damage', () => {
+    expect(values(3, 12).Ferimento).toBe(25);
+    expect(values(3, 0).Ferimento).toBe('10 + danni subiti + 3');
   });
 });

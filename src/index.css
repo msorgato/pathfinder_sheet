@@ -825,6 +825,23 @@ body {
   cursor: pointer;
 }
 
+.info-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  color: var(--gold-bright);
+  font-family: var(--theme-font);
+  font-style: italic;
+  font-size: 12px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
 .stat-breakdown-btn.is-inline { position: static; width: 20px; height: 20px; font-size: 13px; margin-left: 2px; vertical-align: middle; }
 
 .breakdown-table { width: 100%; border-collapse: collapse; font-size: 14px; }

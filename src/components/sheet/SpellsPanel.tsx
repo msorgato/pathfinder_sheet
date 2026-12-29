@@ -8,6 +8,8 @@ import { useDerivedStats } from './statHelpers';
 import type { Character } from '../../types';
 import { useCharacterStore } from '../../store/characterStore';
 import { ConfirmModal } from '../ui/ConfirmModal';
+import { ConcentrationModal } from './ConcentrationModal';
+import type { RollRequest } from './DiceRoller';
 
 const SCHOOL_COLORS: Record<string, string> = {
   Evocation: 'var(--theme-hp-low)', Conjuration: '#60a5fa', Abjuration: '#818cf8',
@@ -15,9 +17,12 @@ const SCHOOL_COLORS: Record<string, string> = {
   Necromancy: '#22c55e', Transmutation: '#f59e0b', Universal: 'var(--theme-text-neutral)',
 };
 
-interface Props { char: Character }
+interface Props {
+  char: Character;
+  onQuickRoll?: (req: RollRequest) => void;
+}
 
-export function SpellsPanel({ char }: Props) {
+export function SpellsPanel({ char, onQuickRoll }: Props) {
   const { addKnownSpell, removeKnownSpell, prepareSpell, markPreparedSpellUsed, useSpellSlot: spendSpellSlot, recoverSpellSlot, recoverAllSpellSlots, clearPreparedSpells } = useCharacterStore();
   const [activeClassId, setActiveClassId] = useState<string | null>(null);
   const [tab, setTab] = useState<'slots' | 'known' | 'browse'>('slots');
@@ -26,6 +31,7 @@ export function SpellsPanel({ char }: Props) {
   const [animatingPips, setAnimatingPips] = useState<Set<string>>(new Set());
   const [listPrepAnim, setListPrepAnim] = useState<string | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showConcentration, setShowConcentration] = useState(false);
 
   const triggerPipAnim = (key: string) => {
     setAnimatingPips(prev => new Set(prev).add(key));
@@ -108,7 +114,16 @@ export function SpellsPanel({ char }: Props) {
           </span>
         )}
         <span>Max: {spellcasting.maxSpellLevel}° livello</span>
-        <div className="flex gap-2 ml-auto">
+        <div className="flex gap-2 ml-auto flex-wrap">
+          <button
+            type="button"
+            className="pf-btn pf-btn-ghost text-xs px-3 py-0.5"
+            aria-label="Concentrazione: informazioni sulla prova"
+            aria-haspopup="dialog"
+            onClick={() => setShowConcentration(true)}
+          >
+            Concentrazione <span className="info-badge" aria-hidden="true">i</span>
+          </button>
           <button
             className="pf-btn pf-btn-outline text-xs px-3 py-0.5"
             onClick={() => recoverAllSpellSlots(char.id)}
@@ -125,6 +140,18 @@ export function SpellsPanel({ char }: Props) {
           )}
         </div>
       </div>
+
+      {showConcentration && (
+        <ConcentrationModal
+          className={currentCls.name}
+          classLevel={currentClassEntry.level}
+          spellcasting={spellcasting}
+          abilityMod={castingMod}
+          negativeLevels={derived.negativeLevels}
+          onClose={() => setShowConcentration(false)}
+          onQuickRoll={onQuickRoll}
+        />
+      )}
 
       {/* Tabs */}
       <div className="flex border-b" style={{ borderColor: 'var(--theme-ghost-border)' }}>
