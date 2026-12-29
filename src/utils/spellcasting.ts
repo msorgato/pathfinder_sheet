@@ -96,6 +96,30 @@ export function casterLevel(char: Character, classId: string): number {
   return sc && entry ? casterLevelFor(sc.progression, entry.level) : 0;
 }
 
+const CONCENTRATION_ABILITY_LABELS: Record<AbilityKey, string> = {
+  str: 'Forza', dex: 'Destrezza', con: 'Costituzione', int: 'Intelligenza', wis: 'Saggezza', cha: 'Carisma',
+};
+
+/**
+ * Concentration bonus of a caster class: caster level plus the effective modifier of its casting ability,
+ * minus one for each negative level. The parts add up to the total.
+ */
+export function concentrationBonus(
+  sc: ResolvedSpellcasting, classLevel: number, abilityMod: number, negativeLevels: number,
+): { total: number; parts: Array<{ label: string; value: number }> } {
+  const parts = [
+    { label: 'Livello incantatore', value: casterLevelFor(sc.progression, classLevel) },
+    { label: CONCENTRATION_ABILITY_LABELS[sc.ability], value: abilityMod },
+  ];
+  if (negativeLevels > 0) parts.push({ label: 'Livelli negativi', value: -negativeLevels });
+  return { total: parts.reduce((sum, p) => sum + p.value, 0), parts };
+}
+
+/** Lowest spell level of the class: 0 when it has cantrips or orisons, otherwise 1. */
+export function minSpellLevel(sc: ResolvedSpellcasting): number {
+  return (sc.slots[20]?.[0] ?? -1) >= 0 ? 0 : 1;
+}
+
 /**
  * Spell lists the character casts from, with the caster level for each: a class contributes its own id
  * and, for a custom class, its source list.

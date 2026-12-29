@@ -167,7 +167,7 @@ function TabContent({ char, tab, layout, onQuickRoll }: Omit<Props, 'onTabChange
   }
   if (tab === 'equipment') return <EquipmentPanel char={char} />;
   if (tab === 'skills') return <SkillsPanel char={char} onQuickRoll={onQuickRoll} />;
-  if (tab === 'spells') return <SpellsPanel char={char} />;
+  if (tab === 'spells') return <SpellsPanel char={char} onQuickRoll={onQuickRoll} />;
   if (tab === 'features') return <FeaturesPanel char={char} />;
   return <NotesTab char={char} />;
 }
